@@ -20,6 +20,8 @@ class AuthCubit extends Cubit<AuthState> {
   final StatsRepository _statsRepository;
   late final StreamSubscription<User?> _subscription;
 
+  bool get isAdmin => state.maybeWhen(authenticated: (user) => user.isAdmin, orElse: () => false);
+
   Future<void> _onAuthStateChanged(User? firebaseUser) async {
     if (firebaseUser == null) {
       emit(const AuthState.unauthenticated());

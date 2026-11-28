@@ -1,10 +1,14 @@
 import 'dart:convert';
 
+import 'package:basement_music/bloc/auth_cubit/auth_cubit.dart';
 import 'package:basement_music/bloc/track_editor_cubit/track_editor_cubit.dart';
 import 'package:basement_music/models/track.dart';
+import 'package:basement_music/repositories/artists_repository.dart';
 import 'package:basement_music/repositories/lyrics_repository.dart';
+import 'package:basement_music/repositories/playlists_repository.dart';
 import 'package:basement_music/repositories/tracks_repository.dart';
 import 'package:basement_music/widgets/dialogs/base_dialog.dart';
+import 'package:basement_music/widgets/dialogs/confirm_action_dialog.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,7 +21,12 @@ class EditTrack extends StatefulWidget {
   static Future<void> show({required BuildContext context, required Track track}) => showDialog(
     context: context,
     builder: (_) => BlocProvider(
-      create: (_) => TrackEditorCubit(context.read<TracksRepository>(), context.read<LyricsRepository>()),
+      create: (_) => TrackEditorCubit(
+        context.read<TracksRepository>(),
+        context.read<LyricsRepository>(),
+        context.read<PlaylistsRepository>(),
+        context.read<ArtistsRepository>(),
+      ),
       child: BaseDialog(child: EditTrack._(track: track)),
     ),
   );
@@ -36,12 +45,14 @@ class _EditTrackState extends State<EditTrack> {
 
   @override
   Widget build(BuildContext context) {
+    final isAdmin = context.select<AuthCubit, bool>((cubit) => cubit.isAdmin);
+
     return BlocBuilder<TrackEditorCubit, TrackEditorState>(
       builder: (context, state) => state.when(
         loadInProgress: () => const CircularProgressIndicator(),
         success: (message) => Padding(padding: const EdgeInsets.all(8.0), child: Text(message)),
-        error: () =>
-            const Padding(padding: EdgeInsets.all(8.0), child: Text('Track was not edited, please try again later')),
+        deleted: () => const Padding(padding: EdgeInsets.all(8.0), child: Text('Track was deleted')),
+        error: (message) => Padding(padding: const EdgeInsets.all(8.0), child: Text(message)),
         initial: () => Form(
           key: _formKey,
           child: Column(
@@ -73,6 +84,18 @@ class _EditTrackState extends State<EditTrack> {
                 label: const Text('Upload lyrics file'),
                 onPressed: _onUploadLyrics,
               ),
+              if (isAdmin) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                    side: BorderSide(color: Theme.of(context).colorScheme.error),
+                  ),
+                  icon: const Icon(Icons.delete_forever_outlined),
+                  label: const Text('Delete track'),
+                  onPressed: _onDelete,
+                ),
+              ],
             ],
           ),
         ),
@@ -94,6 +117,18 @@ class _EditTrackState extends State<EditTrack> {
       track: widget.track,
       lyricsText: utf8.decode(bytes, allowMalformed: true),
     );
+  }
+
+  Future<void> _onDelete() async {
+    final confirmed = await ConfirmActionDialog.show(
+      context: context,
+      title:
+          'Delete "${widget.track.title}" for everyone? '
+          'It will be removed from all playlists, favourites and listening history. This cannot be undone.',
+    );
+    if (!confirmed || !mounted) return;
+
+    context.read<TrackEditorCubit>().deleteTrack(widget.track.id);
   }
 
   void _onSave() {

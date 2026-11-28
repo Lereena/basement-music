@@ -76,6 +76,12 @@ func (repo *StatsRepository) PostListens(w http.ResponseWriter, r *http.Request)
 		})
 	}
 
+	events, err := repo.dropUnknownTracks(events)
+	if err != nil {
+		respond.RespondError(w, http.StatusInternalServerError, "failed to store listen events")
+		return
+	}
+
 	if len(events) > 0 {
 		err := repo.DB.Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "client_event_id"}},
@@ -88,6 +94,37 @@ func (repo *StatsRepository) PostListens(w http.ResponseWriter, r *http.Request)
 	}
 
 	w.WriteHeader(http.StatusCreated)
+}
+
+// dropUnknownTracks filters out events for tracks that no longer exist. Clients
+// queue listens offline and flush later, so without this a track deleted in the
+// meantime would reappear in listening history.
+func (repo *StatsRepository) dropUnknownTracks(events []models.ListenEvent) ([]models.ListenEvent, error) {
+	if len(events) == 0 {
+		return events, nil
+	}
+
+	trackIDs := make([]string, 0, len(events))
+	for _, e := range events {
+		trackIDs = append(trackIDs, e.TrackID)
+	}
+
+	var existing []string
+	if err := repo.DB.Table("tracks").Where("id IN ?", trackIDs).Pluck("id", &existing).Error; err != nil {
+		return nil, err
+	}
+	known := make(map[string]bool, len(existing))
+	for _, id := range existing {
+		known[id] = true
+	}
+
+	kept := events[:0]
+	for _, e := range events {
+		if known[e.TrackID] {
+			kept = append(kept, e)
+		}
+	}
+	return kept, nil
 }
 
 type listenStatResponse struct {

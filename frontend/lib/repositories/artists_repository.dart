@@ -73,6 +73,14 @@ class ArtistsRepository {
     return getArtist(id);
   }
 
+  /// Deletes an artist that has no tracks (admin only).
+  Future<void> deleteArtist(String id) async {
+    await _restClient.deleteArtist(id);
+
+    _items.removeWhere((artist) => artist.id == id);
+    artistsSubject.add(List.of(_items));
+  }
+
   Future<List<ArtistCandidate>> searchMetadata(String artistId, {String query = ''}) {
     return _restClient.searchArtistMetadata(id: artistId, query: query);
   }
@@ -92,7 +100,6 @@ class ArtistsRepository {
     return a.copyWith(image: image, albums: albums);
   }
 
-  Album _resolveAlbumCover(Album album) => album.copyWith(
-    cover: imageUrlWithVersion(album.cover, _baseUrl, album.updatedAt),
-  );
+  Album _resolveAlbumCover(Album album) =>
+      album.copyWith(cover: imageUrlWithVersion(album.cover, _baseUrl, album.updatedAt));
 }

@@ -2,6 +2,7 @@ import 'package:basement_music/bloc/album_cubit/album_cubit.dart';
 import 'package:basement_music/models/album.dart';
 import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/repositories/albums_repository.dart';
+import 'package:basement_music/repositories/tracks_repository.dart';
 import 'package:basement_music/routing/routes.dart';
 import 'package:basement_music/utils/horizontal_space_reducer.dart';
 import 'package:basement_music/widgets/app_bar.dart';
@@ -19,7 +20,11 @@ class AlbumPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AlbumCubit(albumsRepository: context.read<AlbumsRepository>(), albumId: albumId)..loadAlbum(),
+      create: (_) => AlbumCubit(
+        albumsRepository: context.read<AlbumsRepository>(),
+        albumId: albumId,
+        tracksRepository: context.read<TracksRepository>(),
+      )..loadAlbum(),
       child: _AlbumPage(albumId: albumId),
     );
   }

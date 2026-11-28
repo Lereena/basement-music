@@ -82,7 +82,9 @@ class ProviderWrapper extends StatelessWidget {
           BlocProvider.value(value: authCubit),
           BlocProvider(create: (_) => SoulseekLoginCubit(soulseekRepository)..loadStatus()),
           BlocProvider(create: (_) => SoulseekSettingsCubit(soulseekRepository)..load()),
-          BlocProvider(create: (_) => FavouritesCubit(favouritesRepository)..loadFavourites()),
+          BlocProvider(
+            create: (_) => FavouritesCubit(favouritesRepository, tracksRepository: tracksRepository)..loadFavourites(),
+          ),
           BlocProvider(create: (_) => ConnectivityStatusCubit(connectivityStatusRepository)),
           BlocProvider(create: (_) => TrackProgressCubit(audioHandler)),
           BlocProvider(create: (_) => LyricsCubit(lyricsRepository, tracksRepository)),

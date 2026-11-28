@@ -98,7 +98,12 @@ class _ArtistView extends StatelessWidget {
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () async {
                   final cubit = context.read<ArtistCubit>();
-                  await context.push(RouteName.artistEdit(artist.id));
+                  final deleted = await context.push<bool>(RouteName.artistEdit(artist.id));
+                  if (!context.mounted) return;
+                  if (deleted == true) {
+                    context.canPop() ? context.pop() : context.go(RouteName.library);
+                    return;
+                  }
                   cubit.loadArtist();
                 },
               ),

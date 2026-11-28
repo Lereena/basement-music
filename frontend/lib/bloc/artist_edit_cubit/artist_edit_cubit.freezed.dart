@@ -14,7 +14,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ArtistEditState {
 
- String get name; String get description; String? get currentImageUrl; Uint8List? get pickedBytes; String? get pickedFilename; bool get loading; bool get saving; bool get saved; bool get error;
+ String get name; String get description; String? get currentImageUrl; Uint8List? get pickedBytes; String? get pickedFilename;// Deletion is only offered for artists with no attached tracks.
+ bool get hasTracks; bool get loading; bool get saving; bool get saved; bool get deleted; bool get error;
 /// Create a copy of ArtistEditState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -25,16 +26,16 @@ $ArtistEditStateCopyWith<ArtistEditState> get copyWith => _$ArtistEditStateCopyW
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ArtistEditState&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.currentImageUrl, currentImageUrl) || other.currentImageUrl == currentImageUrl)&&const DeepCollectionEquality().equals(other.pickedBytes, pickedBytes)&&(identical(other.pickedFilename, pickedFilename) || other.pickedFilename == pickedFilename)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.saved, saved) || other.saved == saved)&&(identical(other.error, error) || other.error == error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ArtistEditState&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.currentImageUrl, currentImageUrl) || other.currentImageUrl == currentImageUrl)&&const DeepCollectionEquality().equals(other.pickedBytes, pickedBytes)&&(identical(other.pickedFilename, pickedFilename) || other.pickedFilename == pickedFilename)&&(identical(other.hasTracks, hasTracks) || other.hasTracks == hasTracks)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.saved, saved) || other.saved == saved)&&(identical(other.deleted, deleted) || other.deleted == deleted)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,description,currentImageUrl,const DeepCollectionEquality().hash(pickedBytes),pickedFilename,loading,saving,saved,error);
+int get hashCode => Object.hash(runtimeType,name,description,currentImageUrl,const DeepCollectionEquality().hash(pickedBytes),pickedFilename,hasTracks,loading,saving,saved,deleted,error);
 
 @override
 String toString() {
-  return 'ArtistEditState(name: $name, description: $description, currentImageUrl: $currentImageUrl, pickedBytes: $pickedBytes, pickedFilename: $pickedFilename, loading: $loading, saving: $saving, saved: $saved, error: $error)';
+  return 'ArtistEditState(name: $name, description: $description, currentImageUrl: $currentImageUrl, pickedBytes: $pickedBytes, pickedFilename: $pickedFilename, hasTracks: $hasTracks, loading: $loading, saving: $saving, saved: $saved, deleted: $deleted, error: $error)';
 }
 
 
@@ -45,7 +46,7 @@ abstract mixin class $ArtistEditStateCopyWith<$Res>  {
   factory $ArtistEditStateCopyWith(ArtistEditState value, $Res Function(ArtistEditState) _then) = _$ArtistEditStateCopyWithImpl;
 @useResult
 $Res call({
- String name, String description, String? currentImageUrl, Uint8List? pickedBytes, String? pickedFilename, bool loading, bool saving, bool saved, bool error
+ String name, String description, String? currentImageUrl, Uint8List? pickedBytes, String? pickedFilename, bool hasTracks, bool loading, bool saving, bool saved, bool deleted, bool error
 });
 
 
@@ -62,16 +63,18 @@ class _$ArtistEditStateCopyWithImpl<$Res>
 
 /// Create a copy of ArtistEditState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,Object? currentImageUrl = freezed,Object? pickedBytes = freezed,Object? pickedFilename = freezed,Object? loading = null,Object? saving = null,Object? saved = null,Object? error = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,Object? currentImageUrl = freezed,Object? pickedBytes = freezed,Object? pickedFilename = freezed,Object? hasTracks = null,Object? loading = null,Object? saving = null,Object? saved = null,Object? deleted = null,Object? error = null,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String,currentImageUrl: freezed == currentImageUrl ? _self.currentImageUrl : currentImageUrl // ignore: cast_nullable_to_non_nullable
 as String?,pickedBytes: freezed == pickedBytes ? _self.pickedBytes : pickedBytes // ignore: cast_nullable_to_non_nullable
 as Uint8List?,pickedFilename: freezed == pickedFilename ? _self.pickedFilename : pickedFilename // ignore: cast_nullable_to_non_nullable
-as String?,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
+as String?,hasTracks: null == hasTracks ? _self.hasTracks : hasTracks // ignore: cast_nullable_to_non_nullable
+as bool,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
 as bool,saved: null == saved ? _self.saved : saved // ignore: cast_nullable_to_non_nullable
+as bool,deleted: null == deleted ? _self.deleted : deleted // ignore: cast_nullable_to_non_nullable
 as bool,error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -158,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String description,  String? currentImageUrl,  Uint8List? pickedBytes,  String? pickedFilename,  bool loading,  bool saving,  bool saved,  bool error)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String description,  String? currentImageUrl,  Uint8List? pickedBytes,  String? pickedFilename,  bool hasTracks,  bool loading,  bool saving,  bool saved,  bool deleted,  bool error)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ArtistEditState() when $default != null:
-return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedBytes,_that.pickedFilename,_that.loading,_that.saving,_that.saved,_that.error);case _:
+return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedBytes,_that.pickedFilename,_that.hasTracks,_that.loading,_that.saving,_that.saved,_that.deleted,_that.error);case _:
   return orElse();
 
 }
@@ -179,10 +182,10 @@ return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedB
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String description,  String? currentImageUrl,  Uint8List? pickedBytes,  String? pickedFilename,  bool loading,  bool saving,  bool saved,  bool error)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String description,  String? currentImageUrl,  Uint8List? pickedBytes,  String? pickedFilename,  bool hasTracks,  bool loading,  bool saving,  bool saved,  bool deleted,  bool error)  $default,) {final _that = this;
 switch (_that) {
 case _ArtistEditState():
-return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedBytes,_that.pickedFilename,_that.loading,_that.saving,_that.saved,_that.error);case _:
+return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedBytes,_that.pickedFilename,_that.hasTracks,_that.loading,_that.saving,_that.saved,_that.deleted,_that.error);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +202,10 @@ return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedB
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String description,  String? currentImageUrl,  Uint8List? pickedBytes,  String? pickedFilename,  bool loading,  bool saving,  bool saved,  bool error)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String description,  String? currentImageUrl,  Uint8List? pickedBytes,  String? pickedFilename,  bool hasTracks,  bool loading,  bool saving,  bool saved,  bool deleted,  bool error)?  $default,) {final _that = this;
 switch (_that) {
 case _ArtistEditState() when $default != null:
-return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedBytes,_that.pickedFilename,_that.loading,_that.saving,_that.saved,_that.error);case _:
+return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedBytes,_that.pickedFilename,_that.hasTracks,_that.loading,_that.saving,_that.saved,_that.deleted,_that.error);case _:
   return null;
 
 }
@@ -214,7 +217,7 @@ return $default(_that.name,_that.description,_that.currentImageUrl,_that.pickedB
 
 
 class _ArtistEditState implements ArtistEditState {
-  const _ArtistEditState({this.name = '', this.description = '', this.currentImageUrl, this.pickedBytes, this.pickedFilename, this.loading = false, this.saving = false, this.saved = false, this.error = false});
+  const _ArtistEditState({this.name = '', this.description = '', this.currentImageUrl, this.pickedBytes, this.pickedFilename, this.hasTracks = true, this.loading = false, this.saving = false, this.saved = false, this.deleted = false, this.error = false});
   
 
 @override@JsonKey() final  String name;
@@ -222,9 +225,12 @@ class _ArtistEditState implements ArtistEditState {
 @override final  String? currentImageUrl;
 @override final  Uint8List? pickedBytes;
 @override final  String? pickedFilename;
+// Deletion is only offered for artists with no attached tracks.
+@override@JsonKey() final  bool hasTracks;
 @override@JsonKey() final  bool loading;
 @override@JsonKey() final  bool saving;
 @override@JsonKey() final  bool saved;
+@override@JsonKey() final  bool deleted;
 @override@JsonKey() final  bool error;
 
 /// Create a copy of ArtistEditState
@@ -237,16 +243,16 @@ _$ArtistEditStateCopyWith<_ArtistEditState> get copyWith => __$ArtistEditStateCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ArtistEditState&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.currentImageUrl, currentImageUrl) || other.currentImageUrl == currentImageUrl)&&const DeepCollectionEquality().equals(other.pickedBytes, pickedBytes)&&(identical(other.pickedFilename, pickedFilename) || other.pickedFilename == pickedFilename)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.saved, saved) || other.saved == saved)&&(identical(other.error, error) || other.error == error));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ArtistEditState&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.currentImageUrl, currentImageUrl) || other.currentImageUrl == currentImageUrl)&&const DeepCollectionEquality().equals(other.pickedBytes, pickedBytes)&&(identical(other.pickedFilename, pickedFilename) || other.pickedFilename == pickedFilename)&&(identical(other.hasTracks, hasTracks) || other.hasTracks == hasTracks)&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.saving, saving) || other.saving == saving)&&(identical(other.saved, saved) || other.saved == saved)&&(identical(other.deleted, deleted) || other.deleted == deleted)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,description,currentImageUrl,const DeepCollectionEquality().hash(pickedBytes),pickedFilename,loading,saving,saved,error);
+int get hashCode => Object.hash(runtimeType,name,description,currentImageUrl,const DeepCollectionEquality().hash(pickedBytes),pickedFilename,hasTracks,loading,saving,saved,deleted,error);
 
 @override
 String toString() {
-  return 'ArtistEditState(name: $name, description: $description, currentImageUrl: $currentImageUrl, pickedBytes: $pickedBytes, pickedFilename: $pickedFilename, loading: $loading, saving: $saving, saved: $saved, error: $error)';
+  return 'ArtistEditState(name: $name, description: $description, currentImageUrl: $currentImageUrl, pickedBytes: $pickedBytes, pickedFilename: $pickedFilename, hasTracks: $hasTracks, loading: $loading, saving: $saving, saved: $saved, deleted: $deleted, error: $error)';
 }
 
 
@@ -257,7 +263,7 @@ abstract mixin class _$ArtistEditStateCopyWith<$Res> implements $ArtistEditState
   factory _$ArtistEditStateCopyWith(_ArtistEditState value, $Res Function(_ArtistEditState) _then) = __$ArtistEditStateCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String description, String? currentImageUrl, Uint8List? pickedBytes, String? pickedFilename, bool loading, bool saving, bool saved, bool error
+ String name, String description, String? currentImageUrl, Uint8List? pickedBytes, String? pickedFilename, bool hasTracks, bool loading, bool saving, bool saved, bool deleted, bool error
 });
 
 
@@ -274,16 +280,18 @@ class __$ArtistEditStateCopyWithImpl<$Res>
 
 /// Create a copy of ArtistEditState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? description = null,Object? currentImageUrl = freezed,Object? pickedBytes = freezed,Object? pickedFilename = freezed,Object? loading = null,Object? saving = null,Object? saved = null,Object? error = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? description = null,Object? currentImageUrl = freezed,Object? pickedBytes = freezed,Object? pickedFilename = freezed,Object? hasTracks = null,Object? loading = null,Object? saving = null,Object? saved = null,Object? deleted = null,Object? error = null,}) {
   return _then(_ArtistEditState(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String,currentImageUrl: freezed == currentImageUrl ? _self.currentImageUrl : currentImageUrl // ignore: cast_nullable_to_non_nullable
 as String?,pickedBytes: freezed == pickedBytes ? _self.pickedBytes : pickedBytes // ignore: cast_nullable_to_non_nullable
 as Uint8List?,pickedFilename: freezed == pickedFilename ? _self.pickedFilename : pickedFilename // ignore: cast_nullable_to_non_nullable
-as String?,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
+as String?,hasTracks: null == hasTracks ? _self.hasTracks : hasTracks // ignore: cast_nullable_to_non_nullable
+as bool,loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
 as bool,saved: null == saved ? _self.saved : saved // ignore: cast_nullable_to_non_nullable
+as bool,deleted: null == deleted ? _self.deleted : deleted // ignore: cast_nullable_to_non_nullable
 as bool,error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as bool,
   ));

@@ -88,6 +88,30 @@ class AudioPlayerHandler extends BaseAudioHandler {
     return Uri.tryParse(cover.startsWith('http') ? cover : '${appConfig.baseUrl}$cover');
   }
 
+  /// Drops a deleted track from the queue. If it's the loaded track, playback
+  /// stops and the media item is cleared, which also dismisses the OS media
+  /// controls. Deliberately not an override of [stop], so a system-initiated
+  /// stop keeps its current behaviour.
+  Future<void> removeTrack(String trackId) async {
+    currentPlaylist = currentPlaylist.copyWith(
+      tracks: currentPlaylist.tracks.where((track) => track.id != trackId).toList(),
+    );
+
+    if (mediaItem.valueOrNull?.id != trackId) return;
+
+    await _audioPlayer.stop();
+    mediaItem.add(null);
+    playbackState.add(
+      playbackState.value.copyWith(
+        playing: false,
+        controls: [],
+        systemActions: const {},
+        updatePosition: Duration.zero,
+        processingState: AudioProcessingState.idle,
+      ),
+    );
+  }
+
   @override
   Future<void> seek(Duration position) async {
     try {

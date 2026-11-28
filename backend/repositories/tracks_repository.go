@@ -3,8 +3,10 @@ package repositories
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -109,4 +111,94 @@ func (repo *TracksRepository) EditTrack(w http.ResponseWriter, r *http.Request) 
 	repo.DB.Model(&track).Updates(newTrack)
 
 	respond.RespondJSON(w, http.StatusOK, track)
+}
+
+// DeleteTrack permanently removes a track everywhere: playlists, every user's
+// favourites and listening history, artist links, the tracks list, and the
+// audio file itself — the file must go too, or the next directory scan would
+// recreate the track. Artists left with nothing are pruned like on rebind.
+// DELETE /api/admin/track/{id}
+func (repo *TracksRepository) DeleteTrack(w http.ResponseWriter, r *http.Request) {
+	id := mux.Vars(r)["id"]
+
+	var track models.Track
+	if err := repo.DB.Where(&models.Track{Id: id}).First(&track).Error; err != nil {
+		respond.RespondError(w, http.StatusNotFound, "Track not found")
+		return
+	}
+
+	err := repo.DB.Transaction(func(tx *gorm.DB) error {
+		steps := []func() error{
+			func() error { return tx.Where("track_id = ?", id).Delete(&models.PlaylistTrack{}).Error },
+			func() error { return tx.Unscoped().Where("track_id = ?", id).Delete(&models.Favourite{}).Error },
+			func() error { return tx.Unscoped().Where("track_id = ?", id).Delete(&models.ListenEvent{}).Error },
+			func() error { return tx.Exec("DELETE FROM artist_tracks WHERE track_id = ?", id).Error },
+			func() error { return tx.Exec("DELETE FROM tracks WHERE id = ?", id).Error },
+		}
+		for _, step := range steps {
+			if err := step(); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		log.Printf("DeleteTrack DB error for %s: %v", id, err)
+		respond.RespondError(w, http.StatusInternalServerError, "Failed to delete track")
+		return
+	}
+
+	repo.removeTrackFiles(track.Url)
+	PruneOrphanArtists(repo.DB)
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// removeTrackFiles deletes the track's audio file along with any dash-variant
+// duplicates of it, since the scan treats those as the same song and would
+// otherwise resurrect the track from the remaining copy. Files still pointed to
+// by another track record are kept. Must run after the deleted track's own
+// record is gone, so it doesn't count itself as a user of the file.
+func (repo *TracksRepository) removeTrackFiles(trackUrl string) {
+	if trackUrl == "" {
+		return
+	}
+	entries, err := os.ReadDir(repo.Cfg.MusicPath)
+	if err != nil {
+		log.Printf("DeleteTrack: failed to read music directory: %v", err)
+		return
+	}
+
+	canonUrl := CanonicalizeDashes(trackUrl)
+	var candidates []string
+	for _, entry := range entries {
+		if !entry.IsDir() && CanonicalizeDashes(entry.Name()) == canonUrl {
+			candidates = append(candidates, entry.Name())
+		}
+	}
+	if len(candidates) == 0 {
+		return
+	}
+
+	var inUse []string
+	if err := repo.DB.Model(&models.Track{}).Where("url IN ?", candidates).Pluck("url", &inUse).Error; err != nil {
+		// Can't tell which files are still referenced — keep them all rather
+		// than risk breaking another track.
+		log.Printf("DeleteTrack: failed to check file references, keeping files: %v", err)
+		return
+	}
+	keep := make(map[string]bool, len(inUse))
+	for _, url := range inUse {
+		keep[url] = true
+	}
+
+	for _, name := range candidates {
+		if keep[name] {
+			log.Printf("DeleteTrack: keeping file %s, another track still uses it", name)
+			continue
+		}
+		if err := os.Remove(filepath.Join(repo.Cfg.MusicPath, name)); err != nil {
+			log.Printf("DeleteTrack: failed to remove file %s: %v", name, err)
+		}
+	}
 }

@@ -38,6 +38,8 @@ class PlayerCubit extends Cubit<PlayerState> {
       }
     });
 
+    tracksRepository.deletedTrackIds.listen(_onTrackDeleted);
+
     tracksRepository.tracksSubject.listen((tracks) {
       if (state.currentTrack != Track.empty()) {
         final currentTrack = tracks.firstWhereOrNull((track) => track.id == state.currentTrack.id);
@@ -91,6 +93,14 @@ class PlayerCubit extends Cubit<PlayerState> {
   void _warmupFileLyricsProbe(Track track) {
     if (track.hasLyrics) return;
     unawaited(lyricsRepository.getLyrics(track, LyricsSource.file).catchError((_) => null));
+  }
+
+  // A globally deleted track can't be streamed any more: drop it from the queue
+  // and, if it's the current one, stop and reset the player so it disappears.
+  Future<void> _onTrackDeleted(String trackId) async {
+    final wasCurrent = state.currentTrack.id == trackId;
+    await audioHandler.removeTrack(trackId);
+    if (wasCurrent && !isClosed) emit(PlayerState.initial(currentTrack: Track.empty()));
   }
 
   void _pauseExternally() {

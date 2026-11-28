@@ -25,7 +25,34 @@ class SearchCubit extends Cubit<SearchState> {
     required this.playlistsRepository,
     required this.artistsRepository,
     required this.connectivityStatusRepository,
-  }) : super(const SearchState.initial());
+  }) : super(const SearchState.initial()) {
+    _deletedSubscription = tracksRepository.deletedTrackIds.listen(_removeTrack);
+  }
+
+  late final StreamSubscription<String> _deletedSubscription;
+
+  @override
+  Future<void> close() {
+    _deletedSubscription.cancel();
+    return super.close();
+  }
+
+  void _removeTrack(String trackId) {
+    if (isClosed) return;
+    state.maybeWhen(
+      success: (query, artists, playlists, tracks) {
+        if (!tracks.any((t) => t.id == trackId)) return;
+        final remaining = tracks.where((t) => t.id != trackId).toList();
+        playlistsRepository.openedPlaylist = Playlist.anonymous(remaining);
+        emit(
+          artists.isEmpty && playlists.isEmpty && remaining.isEmpty
+              ? SearchState.successEmpty(query: query)
+              : SearchState.success(query: query, artists: artists, playlists: playlists, tracks: remaining),
+        );
+      },
+      orElse: () {},
+    );
+  }
 
   Playlist get openedPlaylist => playlistsRepository.openedPlaylist;
 
@@ -73,7 +100,7 @@ class SearchCubit extends Cubit<SearchState> {
       }
 
       playlistsRepository.openedPlaylist = Playlist.anonymous(tracks);
-      emit(SearchState.success(query: query, artists: artists, playlists: playlists, tracks: tracks));
+      emit(SearchState.success(query: query, artists: artists, playlists: playlists, tracks: List.of(tracks)));
     } catch (e) {
       emit(const SearchState.error());
       logger.e('Error searching: $e');
