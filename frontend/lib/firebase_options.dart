@@ -66,11 +66,13 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyC4aAJMQrNuNe3FIBiT21_cLFmxy1H9e38',
-    appId: '1:692971631983:ios:24fc8442b6e06c7b7da49a',
+    appId: '1:692971631983:ios:6fb5afe16454a9167da49a',
     messagingSenderId: '692971631983',
     projectId: 'basement-music',
-    storageBucket: 'basement-music.appspot.com',
-    iosClientId: '692971631983-lpkolegucp2cm69jgi6blncea628pt49.apps.googleusercontent.com',
-    iosBundleId: 'com.example.basementMusic',
+    storageBucket: 'basement-music.firebasestorage.app',
+    androidClientId: '692971631983-0orcrtmt928g7d20s7tq96h1m3fo0n8e.apps.googleusercontent.com',
+    iosClientId: '692971631983-8deiemkus315lv2lmlqel7vu6pq8js0v.apps.googleusercontent.com',
+    iosBundleId: 'app.lereenadem.basement',
   );
+
 }
