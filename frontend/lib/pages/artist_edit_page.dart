@@ -1,9 +1,11 @@
 import 'package:basement_music/bloc/artist_edit_cubit/artist_edit_cubit.dart';
+import 'package:basement_music/bloc/auth_cubit/auth_cubit.dart';
 import 'package:basement_music/repositories/artists_repository.dart';
 import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/utils/horizontal_space_reducer.dart';
 import 'package:basement_music/utils/pick_and_crop_image.dart';
 import 'package:basement_music/widgets/app_bar.dart';
+import 'package:basement_music/widgets/dialogs/confirm_action_dialog.dart';
 import 'package:basement_music/widgets/image_picker_box.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,11 +40,24 @@ class _ArtistEdit extends StatelessWidget {
     context.read<ArtistEditCubit>().pickImage(picked.bytes, picked.name);
   }
 
+  Future<void> _delete(BuildContext context, String name) async {
+    final confirmed = await ConfirmActionDialog.show(context: context, title: 'Delete artist "$name"?');
+    if (!confirmed || !context.mounted) return;
+    context.read<ArtistEditCubit>().delete();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isAdmin = context.select<AuthCubit, bool>((cubit) => cubit.isAdmin);
+
     return BlocConsumer<ArtistEditCubit, ArtistEditState>(
       listener: (context, state) {
-        if (state.saved && context.mounted) context.pop();
+        // `true` tells the artist page underneath that its artist is gone.
+        if (state.deleted && context.mounted) {
+          context.pop(true);
+        } else if (state.saved && context.mounted) {
+          context.pop();
+        }
         if (state.error && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Something went wrong')));
         }
@@ -58,7 +73,9 @@ class _ArtistEdit extends StatelessWidget {
         return Scaffold(
           appBar: BasementAppBar(
             title: state.name,
-            actions: [IconButton(icon: const Icon(Icons.save), onPressed: () => context.read<ArtistEditCubit>().save())],
+            actions: [
+              IconButton(icon: const Icon(Icons.save), onPressed: () => context.read<ArtistEditCubit>().save()),
+            ],
           ),
           body: HorizontalSpaceReducer(
             child: ListView(
@@ -88,6 +105,21 @@ class _ArtistEdit extends StatelessWidget {
                   onChanged: context.read<ArtistEditCubit>().setDescription,
                 ),
                 const SizedBox(height: AppSpacing.xxl),
+                if (isAdmin && !state.hasTracks) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                        side: BorderSide(color: Theme.of(context).colorScheme.error),
+                      ),
+                      icon: const Icon(Icons.delete_forever_outlined),
+                      label: const Text('Delete artist'),
+                      onPressed: () => _delete(context, state.name),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxl),
+                ],
               ],
             ),
           ),

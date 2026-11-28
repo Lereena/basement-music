@@ -38,6 +38,12 @@ class TracksRepository {
 
   BehaviorSubject<List<Track>> tracksSubject = BehaviorSubject.seeded([]);
 
+  final _deletedTrackIds = PublishSubject<String>();
+
+  /// Emits the id of every track deleted globally, so cubits holding their own
+  /// track lists (album, search, favourites, cache) can drop it.
+  Stream<String> get deletedTrackIds => _deletedTrackIds.stream;
+
   Future<void> getAllTracks() async {
     final result = await _restClient.getAllTracks();
     _items.clear();
@@ -107,6 +113,18 @@ class TracksRepository {
     );
 
     tracksSubject.add(_items);
+  }
+
+  /// Deletes the track everywhere on the server (admin only) and drops it from
+  /// the local list and its Hive cache.
+  Future<void> deleteTrack(String id) async {
+    await _restClient.deleteTrack(id);
+
+    _items.removeWhere((track) => track.id == id);
+    await _persistenceBox.put(_cacheKey, jsonEncode(_items.map((e) => e.toJson()).toList()));
+    // Fresh list instance so freezed state equality doesn't swallow the update.
+    tracksSubject.add(List.of(_items));
+    _deletedTrackIds.add(id);
   }
 
   /// Replaces a track with a server-updated copy and re-emits. Used after

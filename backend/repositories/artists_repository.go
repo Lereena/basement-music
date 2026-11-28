@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"net/url"
@@ -226,7 +227,13 @@ func (repo *ArtistsRepository) SetTrackArtists(w http.ResponseWriter, r *http.Re
 // pruneOrphanArtists removes artists with no tracks, no albums, and no curated
 // metadata — mirrors the scan-time prune so rebinds don't leave dangling artists.
 func (repo *ArtistsRepository) pruneOrphanArtists() {
-	err := repo.DB.Exec(`
+	PruneOrphanArtists(repo.DB)
+}
+
+// PruneOrphanArtists removes artists left with no tracks, no albums, and no
+// curated metadata. Curated artists (with a description or image) are kept.
+func PruneOrphanArtists(db *gorm.DB) {
+	err := db.Exec(`
 		DELETE FROM artists a
 		WHERE NOT EXISTS (SELECT 1 FROM artist_tracks at WHERE at.artist_id = a.id)
 		  AND NOT EXISTS (SELECT 1 FROM album_artists aa WHERE aa.artist_id = a.id)
@@ -236,6 +243,51 @@ func (repo *ArtistsRepository) pruneOrphanArtists() {
 		log.Printf("Error pruning orphan artists: %v", err)
 	}
 }
+
+// DeleteArtist permanently removes an artist that has no tracks. Album links
+// and the stored image are dropped with it. Refuses with 409 while any track
+// is still attached, so tracks are never left without their artist entity.
+// DELETE /api/admin/artist/{id}
+func (repo *ArtistsRepository) DeleteArtist(w http.ResponseWriter, r *http.Request) {
+	id := mux.Vars(r)["id"]
+
+	var artist models.Artist
+	if err := repo.DB.Where(&models.Artist{Id: id}).First(&artist).Error; err != nil {
+		respond.RespondError(w, http.StatusNotFound, "Artist not found")
+		return
+	}
+
+	err := repo.DB.Transaction(func(tx *gorm.DB) error {
+		var trackCount int64
+		if err := tx.Table("artist_tracks").Where("artist_id = ?", id).Count(&trackCount).Error; err != nil {
+			return err
+		}
+		if trackCount > 0 {
+			return errArtistHasTracks
+		}
+		if err := tx.Exec("DELETE FROM album_artists WHERE artist_id = ?", id).Error; err != nil {
+			return err
+		}
+		return tx.Exec("DELETE FROM artists WHERE id = ?", id).Error
+	})
+	if errors.Is(err, errArtistHasTracks) {
+		respond.RespondError(w, http.StatusConflict, "Artist still has tracks")
+		return
+	}
+	if err != nil {
+		log.Printf("DeleteArtist DB error: %v", err)
+		respond.RespondError(w, http.StatusInternalServerError, "Failed to delete artist")
+		return
+	}
+
+	if err := os.Remove(filepath.Join(repo.imagesDir(), id)); err != nil && !os.IsNotExist(err) {
+		log.Printf("DeleteArtist: failed to remove image for %s: %v", id, err)
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+var errArtistHasTracks = errors.New("artist has tracks")
 
 // renameArtistInTracks rewrites the comma-joined Artist string of every track
 // associated with the artist, replacing the old name with the new one.

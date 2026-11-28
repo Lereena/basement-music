@@ -55,13 +55,14 @@ extension TrackEditorStatePatterns on TrackEditorState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _Initial value)?  initial,TResult Function( _LoadInProgress value)?  loadInProgress,TResult Function( _Success value)?  success,TResult Function( _Error value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( _Initial value)?  initial,TResult Function( _LoadInProgress value)?  loadInProgress,TResult Function( _Success value)?  success,TResult Function( _Deleted value)?  deleted,TResult Function( _Error value)?  error,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that);case _LoadInProgress() when loadInProgress != null:
 return loadInProgress(_that);case _Success() when success != null:
-return success(_that);case _Error() when error != null:
+return success(_that);case _Deleted() when deleted != null:
+return deleted(_that);case _Error() when error != null:
 return error(_that);case _:
   return orElse();
 
@@ -80,13 +81,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _Initial value)  initial,required TResult Function( _LoadInProgress value)  loadInProgress,required TResult Function( _Success value)  success,required TResult Function( _Error value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( _Initial value)  initial,required TResult Function( _LoadInProgress value)  loadInProgress,required TResult Function( _Success value)  success,required TResult Function( _Deleted value)  deleted,required TResult Function( _Error value)  error,}){
 final _that = this;
 switch (_that) {
 case _Initial():
 return initial(_that);case _LoadInProgress():
 return loadInProgress(_that);case _Success():
-return success(_that);case _Error():
+return success(_that);case _Deleted():
+return deleted(_that);case _Error():
 return error(_that);case _:
   throw StateError('Unexpected subclass');
 
@@ -104,13 +106,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _Initial value)?  initial,TResult? Function( _LoadInProgress value)?  loadInProgress,TResult? Function( _Success value)?  success,TResult? Function( _Error value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( _Initial value)?  initial,TResult? Function( _LoadInProgress value)?  loadInProgress,TResult? Function( _Success value)?  success,TResult? Function( _Deleted value)?  deleted,TResult? Function( _Error value)?  error,}){
 final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial(_that);case _LoadInProgress() when loadInProgress != null:
 return loadInProgress(_that);case _Success() when success != null:
-return success(_that);case _Error() when error != null:
+return success(_that);case _Deleted() when deleted != null:
+return deleted(_that);case _Error() when error != null:
 return error(_that);case _:
   return null;
 
@@ -128,13 +131,14 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loadInProgress,TResult Function( String message)?  success,TResult Function()?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loadInProgress,TResult Function( String message)?  success,TResult Function()?  deleted,TResult Function( String message)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial();case _LoadInProgress() when loadInProgress != null:
 return loadInProgress();case _Success() when success != null:
-return success(_that.message);case _Error() when error != null:
-return error();case _:
+return success(_that.message);case _Deleted() when deleted != null:
+return deleted();case _Error() when error != null:
+return error(_that.message);case _:
   return orElse();
 
 }
@@ -152,13 +156,14 @@ return error();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loadInProgress,required TResult Function( String message)  success,required TResult Function()  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loadInProgress,required TResult Function( String message)  success,required TResult Function()  deleted,required TResult Function( String message)  error,}) {final _that = this;
 switch (_that) {
 case _Initial():
 return initial();case _LoadInProgress():
 return loadInProgress();case _Success():
-return success(_that.message);case _Error():
-return error();case _:
+return success(_that.message);case _Deleted():
+return deleted();case _Error():
+return error(_that.message);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -175,13 +180,14 @@ return error();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loadInProgress,TResult? Function( String message)?  success,TResult? Function()?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loadInProgress,TResult? Function( String message)?  success,TResult? Function()?  deleted,TResult? Function( String message)?  error,}) {final _that = this;
 switch (_that) {
 case _Initial() when initial != null:
 return initial();case _LoadInProgress() when loadInProgress != null:
 return loadInProgress();case _Success() when success != null:
-return success(_that.message);case _Error() when error != null:
-return error();case _:
+return success(_that.message);case _Deleted() when deleted != null:
+return deleted();case _Error() when error != null:
+return error(_that.message);case _:
   return null;
 
 }
@@ -322,8 +328,8 @@ as String,
 /// @nodoc
 
 
-class _Error implements TrackEditorState {
-  const _Error();
+class _Deleted implements TrackEditorState {
+  const _Deleted();
   
 
 
@@ -333,7 +339,7 @@ class _Error implements TrackEditorState {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Error);
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Deleted);
 }
 
 
@@ -342,7 +348,7 @@ int get hashCode => runtimeType.hashCode;
 
 @override
 String toString() {
-  return 'TrackEditorState.error()';
+  return 'TrackEditorState.deleted()';
 }
 
 
@@ -350,5 +356,71 @@ String toString() {
 
 
 
+
+/// @nodoc
+
+
+class _Error implements TrackEditorState {
+  const _Error({this.message = 'Track was not edited, please try again later'});
+  
+
+@JsonKey() final  String message;
+
+/// Create a copy of TrackEditorState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ErrorCopyWith<_Error> get copyWith => __$ErrorCopyWithImpl<_Error>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Error&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,message);
+
+@override
+String toString() {
+  return 'TrackEditorState.error(message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ErrorCopyWith<$Res> implements $TrackEditorStateCopyWith<$Res> {
+  factory _$ErrorCopyWith(_Error value, $Res Function(_Error) _then) = __$ErrorCopyWithImpl;
+@useResult
+$Res call({
+ String message
+});
+
+
+
+
+}
+/// @nodoc
+class __$ErrorCopyWithImpl<$Res>
+    implements _$ErrorCopyWith<$Res> {
+  __$ErrorCopyWithImpl(this._self, this._then);
+
+  final _Error _self;
+  final $Res Function(_Error) _then;
+
+/// Create a copy of TrackEditorState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+  return _then(_Error(
+message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
 
 // dart format on

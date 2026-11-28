@@ -18,7 +18,7 @@ class TracksCubit extends Cubit<TracksState> {
   TracksCubit({required this.tracksRepository, required this.connectivityStatusRepository})
     : super(
         tracksRepository.items.isNotEmpty
-            ? TracksState.loaded(tracks: tracksRepository.items)
+            ? TracksState.loaded(tracks: List.of(tracksRepository.items))
             : const TracksState.loadInProgress(),
       ) {
     connectivityStatusRepository.statusSubject.listen((status) {
@@ -44,7 +44,9 @@ class TracksCubit extends Cubit<TracksState> {
       if (tracksRepository.items.isEmpty) {
         emit(const TracksState.empty());
       } else {
-        emit(TracksState.loaded(tracks: tracksRepository.items));
+        // Snapshot — the repository mutates its list in place (e.g. on delete),
+        // which would make the next state compare equal and skip the rebuild.
+        emit(TracksState.loaded(tracks: List.of(tracksRepository.items)));
       }
     } catch (e) {
       final oldTracks = oldState.maybeWhen(loaded: (tracks) => tracks, orElse: () => <Track>[]);
@@ -59,6 +61,6 @@ class TracksCubit extends Cubit<TracksState> {
 
   void _updateTracks(List<Track> tracks) {
     if (isClosed) return;
-    emit(TracksState.loaded(tracks: tracks));
+    emit(tracks.isEmpty ? const TracksState.empty() : TracksState.loaded(tracks: List.of(tracks)));
   }
 }

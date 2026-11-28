@@ -260,6 +260,12 @@ abstract class RestClient {
   Future<ListenStatsPage> getListenStats(@Query('page') int page, @Query('page_size') int pageSize);
 
   // Admin
+  @DELETE('/admin/track/{id}')
+  Future<void> deleteTrack(@Path('id') String id);
+
+  @DELETE('/admin/artist/{id}')
+  Future<void> deleteArtist(@Path('id') String id);
+
   @POST('/admin/registration-codes')
   Future<RegistrationCode> generateRegistrationCode();
 

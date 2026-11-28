@@ -18,6 +18,9 @@ class CacherCubit extends Cubit<CacherState> {
     tracksRepository.tracksSubject.listen(
       (tracks) => _updateAvailableCount(tracks.length),
     );
+    tracksRepository.deletedTrackIds.listen((trackId) {
+      if (!kIsWeb && state.cached.contains(trackId)) removeTrackIds([trackId]);
+    });
   }
 
   void initialize() {

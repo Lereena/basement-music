@@ -25,6 +25,7 @@ class ArtistEditCubit extends Cubit<ArtistEditState> {
           name: artist.name,
           description: artist.description ?? '',
           currentImageUrl: artist.image,
+          hasTracks: artist.tracks?.isNotEmpty ?? false,
         ),
       );
     } catch (e) {
@@ -52,6 +53,19 @@ class ArtistEditCubit extends Cubit<ArtistEditState> {
     } catch (e) {
       emit(state.copyWith(saving: false, error: true));
       logger.e('Error saving artist: $e');
+    }
+  }
+
+  /// Deletes the artist (admin only). The server refuses while tracks are
+  /// still attached.
+  Future<void> delete() async {
+    emit(state.copyWith(saving: true, error: false));
+    try {
+      await artistsRepository.deleteArtist(artistId);
+      emit(state.copyWith(saving: false, deleted: true));
+    } catch (e) {
+      emit(state.copyWith(saving: false, error: true));
+      logger.e('Error deleting artist: $e');
     }
   }
 }

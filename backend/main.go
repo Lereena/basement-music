@@ -129,6 +129,8 @@ func main() {
 	admin.HandleFunc("/soulseek/disconnect", slskRepo.Disconnect).Methods("POST")
 	admin.HandleFunc("/soulseek/settings", slskRepo.GetSettings).Methods("GET")
 	admin.HandleFunc("/soulseek/settings", slskRepo.SetSettings).Methods("POST")
+	admin.HandleFunc("/track/{id}", musicRepo.DeleteTrack).Methods("DELETE")
+	admin.HandleFunc("/artist/{id}", artistsRepo.DeleteArtist).Methods("DELETE")
 
 	protected.HandleFunc("/tracks", musicRepo.GetTracks).Methods("GET")
 	protected.HandleFunc("/tracks/search", musicRepo.SearchTracks).Methods("GET")

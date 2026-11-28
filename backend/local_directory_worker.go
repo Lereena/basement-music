@@ -92,17 +92,8 @@ func (ldw *LocalDirectoryWorker) ScanMusicDirectory() {
 
 // pruneOrphanArtists removes artists left with no tracks, no albums, and no
 // curated metadata — i.e. artists that only existed because of tracks now gone.
-// Curated artists (with a description or image) are always kept.
 func (ldw *LocalDirectoryWorker) pruneOrphanArtists() {
-	err := ldw.artistsRepo.DB.Exec(`
-		DELETE FROM artists a
-		WHERE NOT EXISTS (SELECT 1 FROM artist_tracks at WHERE at.artist_id = a.id)
-		  AND NOT EXISTS (SELECT 1 FROM album_artists aa WHERE aa.artist_id = a.id)
-		  AND a.description IS NULL AND a.image IS NULL
-	`).Error
-	if err != nil {
-		log.Printf("Error pruning orphan artists: %v", err)
-	}
+	repositories.PruneOrphanArtists(ldw.artistsRepo.DB)
 }
 
 // handleAlbum derives an album from the track's embedded TALB (album) frame.

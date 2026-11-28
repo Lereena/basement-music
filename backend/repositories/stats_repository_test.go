@@ -30,6 +30,10 @@ func newStatsRepo(t *testing.T) *StatsRepository {
 	if err := db.AutoMigrate(&models.User{}, &models.Track{}); err != nil {
 		t.Fatalf("migrate users/tracks: %v", err)
 	}
+	// validPayload listens to this track; PostListens drops unknown tracks.
+	if err := db.Create(&models.Track{Id: "track-1", Title: "Track", Artist: "Artist"}).Error; err != nil {
+		t.Fatalf("seed track: %v", err)
+	}
 	repo := &StatsRepository{DB: db}
 	repo.Init()
 	return repo
@@ -154,6 +158,30 @@ func TestPostListensSkipsInvalidRowsKeepsValid(t *testing.T) {
 	}
 	if got := countEvents(t, repo); got != 1 {
 		t.Fatalf("stored %d events, want only the valid one", got)
+	}
+	var event models.ListenEvent
+	if err := repo.DB.First(&event).Error; err != nil {
+		t.Fatalf("find event: %v", err)
+	}
+	if event.ClientEventID != "valid" {
+		t.Fatalf("stored event %q, want %q", event.ClientEventID, "valid")
+	}
+}
+
+func TestPostListensDropsEventsForDeletedTracks(t *testing.T) {
+	repo := newStatsRepo(t)
+	user := &models.User{Model: gorm.Model{ID: 1}}
+
+	deleted := validPayload("deleted-track")
+	deleted["track_id"] = "track-that-was-deleted"
+
+	w := postListens(t, repo, user, []map[string]any{deleted, validPayload("valid")})
+
+	if w.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want %d", w.Code, http.StatusCreated)
+	}
+	if got := countEvents(t, repo); got != 1 {
+		t.Fatalf("stored %d events, want only the one for an existing track", got)
 	}
 	var event models.ListenEvent
 	if err := repo.DB.First(&event).Error; err != nil {
