@@ -58,6 +58,9 @@ func main() {
 	statsRepo := &repositories.StatsRepository{DB: db}
 	statsRepo.Init()
 
+	wrappedRepo := &repositories.WrappedRepository{DB: db}
+	wrappedRepo.Init()
+
 	localDirectoryWorker := &LocalDirectoryWorker{
 		musicRepo:   musicRepo,
 		artistsRepo: artistsRepo,
@@ -117,11 +120,18 @@ func main() {
 	protected.HandleFunc("/user/favourites/{trackId}", favsRepo.AddFavourite).Methods("POST")
 	protected.HandleFunc("/user/favourites/{trackId}", favsRepo.RemoveFavourite).Methods("DELETE")
 	protected.HandleFunc("/user/listens", statsRepo.PostListens).Methods("POST")
+	protected.HandleFunc("/user/wrapped", wrappedRepo.GetMine).Methods("GET")
+	protected.HandleFunc("/user/wrapped/seen", wrappedRepo.MarkSeen).Methods("POST")
 
 	// Admin routes
 	admin := protected.PathPrefix("/admin").Subrouter()
 	admin.Use(middleware.AdminMiddleware)
 	admin.HandleFunc("/listens", statsRepo.GetListens).Methods("GET")
+	admin.HandleFunc("/wrapped", wrappedRepo.GetCampaign).Methods("GET")
+	admin.HandleFunc("/wrapped/generate", wrappedRepo.Generate).Methods("POST")
+	admin.HandleFunc("/wrapped/publish", wrappedRepo.Publish).Methods("POST")
+	admin.HandleFunc("/wrapped/unpublish", wrappedRepo.Unpublish).Methods("POST")
+	admin.HandleFunc("/wrapped/preview", wrappedRepo.Preview).Methods("GET")
 	admin.HandleFunc("/registration-codes", adminRepo.GenerateCode).Methods("POST")
 	admin.HandleFunc("/registration-codes", adminRepo.ListCodes).Methods("GET")
 	admin.HandleFunc("/soulseek/credentials", slskRepo.SetCredentials).Methods("POST")

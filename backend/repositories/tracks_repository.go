@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -19,6 +20,23 @@ import (
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
 )
+
+// Audio types missing from Go's built-in table (and from the slim container
+// image). Without them, e.g. .m4a is served as application/octet-stream and
+// iOS AVPlayer refuses to play it.
+func init() {
+	for ext, typ := range map[string]string{
+		".m4a":  "audio/mp4",
+		".aac":  "audio/aac",
+		".flac": "audio/flac",
+		".ogg":  "audio/ogg",
+		".opus": "audio/ogg",
+		".wav":  "audio/wav",
+		".mp3":  "audio/mpeg",
+	} {
+		_ = mime.AddExtensionType(ext, typ)
+	}
+}
 
 type TracksRepository struct {
 	DB  *gorm.DB

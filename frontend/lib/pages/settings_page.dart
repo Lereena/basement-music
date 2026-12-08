@@ -9,6 +9,8 @@ import 'package:basement_music/widgets/settings/listen_stats_section.dart';
 import 'package:basement_music/widgets/settings/soulseek_admin_section.dart';
 import 'package:basement_music/widgets/settings/theme_setting_line.dart';
 import 'package:basement_music/widgets/settings/user_management_section.dart';
+import 'package:basement_music/widgets/settings/wrapped_admin_section.dart';
+import 'package:basement_music/widgets/wrapped/wrapped_banner.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,6 +28,7 @@ class SettingsPage extends StatelessWidget {
         child: ListView(
           children: [
             const Divider(),
+            const WrappedSettingsTile(),
             const ThemeSettingLine(),
             const Divider(),
             const HomePageSettingLine(),
@@ -57,6 +60,8 @@ class SettingsPage extends StatelessWidget {
                               child: const UserManagementSection(),
                             ),
                             const SizedBox(height: 8),
+                            const Divider(indent: 16, endIndent: 16),
+                            const WrappedAdminSection(),
                             // Debug view for listening stats
                             const Divider(indent: 16, endIndent: 16),
                             const ListenStatsSection(),
