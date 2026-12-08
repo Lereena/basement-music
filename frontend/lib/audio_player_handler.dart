@@ -6,7 +6,6 @@ import 'package:basement_music/app_config.dart';
 import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/models/track.dart';
 import 'package:basement_music/repositories/repositories.dart';
-import 'package:collection/collection.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 final _random = Random();
@@ -45,7 +44,28 @@ class AudioPlayerHandler extends BaseAudioHandler {
   Future<Duration?> getCurrentPosition() => _audioPlayer.getCurrentPosition();
   Future<void> setPlaybackRate(double rate) => _audioPlayer.setPlaybackRate(rate);
 
-  Playlist currentPlaylist = Playlist.empty();
+  Playlist _queue = Playlist.empty();
+  // Position of the loaded track in [_queue]; -1 when it isn't part of it.
+  // Tracked by index, not id, so duplicates in a playlist don't loop.
+  int _currentIndex = -1;
+  final List<int> _shuffleHistory = [];
+  // Id of the track whose source is loaded in [_audioPlayer], so play() can
+  // resume a paused track instead of reloading it from the start.
+  String? _loadedTrackId;
+
+  Playlist get currentPlaylist => _queue;
+
+  /// The track at the current queue position, if the loaded item is in it.
+  Track? get currentQueueTrack => _currentIndex >= 0 ? _queue.tracks[_currentIndex] : null;
+
+  /// Replaces the queue and loads [track] from it. Next/previous then move
+  /// through [playlist] starting at that track.
+  void playFrom(Playlist playlist, Track track, {String? streamUrl}) {
+    _queue = playlist;
+    _shuffleHistory.clear();
+    _currentIndex = -1;
+    addMediaItem(track, streamUrl: streamUrl);
+  }
 
   // A preview is a one-off stream (e.g. a Soulseek temp track) rather than a
   // library track, so it should not advance to a "next" track on completion.
@@ -66,6 +86,11 @@ class AudioPlayerHandler extends BaseAudioHandler {
   }
 
   void addMediaItem(Track track, {String? streamUrl}) {
+    // Keep the queue position in sync when a caller loads a track directly
+    // (e.g. the timing editor), so next/previous continue from it.
+    if (currentQueueTrack?.id != track.id) {
+      _currentIndex = _queue.tracks.indexWhere((t) => t.id == track.id);
+    }
     mediaItem.add(
       MediaItem(
         id: track.id,
@@ -93,13 +118,19 @@ class AudioPlayerHandler extends BaseAudioHandler {
   /// controls. Deliberately not an override of [stop], so a system-initiated
   /// stop keeps its current behaviour.
   Future<void> removeTrack(String trackId) async {
-    currentPlaylist = currentPlaylist.copyWith(
-      tracks: currentPlaylist.tracks.where((track) => track.id != trackId).toList(),
-    );
+    final tracks = _queue.tracks;
+    if (_currentIndex >= 0) {
+      final removedBefore = tracks.take(_currentIndex).where((track) => track.id == trackId).length;
+      _currentIndex = tracks[_currentIndex].id == trackId ? -1 : _currentIndex - removedBefore;
+    }
+    _queue = _queue.copyWith(tracks: tracks.where((track) => track.id != trackId).toList());
+    // History holds indices that just shifted.
+    _shuffleHistory.clear();
 
     if (mediaItem.valueOrNull?.id != trackId) return;
 
     await _audioPlayer.stop();
+    _loadedTrackId = null;
     mediaItem.add(null);
     playbackState.add(
       playbackState.value.copyWith(
@@ -129,8 +160,17 @@ class AudioPlayerHandler extends BaseAudioHandler {
     if (item == null) return;
 
     final streamUrl = item.extras?['streamUrl'] as String?;
+    // Same item, merely paused: continue from the current position instead of
+    // reloading the source (which restarts at 0 and drops any seek).
+    final resumable = _loadedTrackId == item.id && _audioPlayer.state == PlayerState.paused;
+
     if (streamUrl != null) {
-      await _audioPlayer.play(UrlSource(streamUrl));
+      if (resumable) {
+        await _audioPlayer.resume();
+      } else {
+        await _audioPlayer.play(UrlSource(streamUrl));
+        _loadedTrackId = item.id;
+      }
       playbackState.add(
         playbackState.value.copyWith(
           playing: true,
@@ -144,12 +184,19 @@ class AudioPlayerHandler extends BaseAudioHandler {
     }
 
     final trackId = item.id;
-    final cachedFile = await cacheRepository.retrieveTrack(trackId);
-
-    if (cachedFile == null) {
-      await _audioPlayer.play(UrlSource('${appConfig.baseUrl}/api/track/$trackId'));
+    if (resumable) {
+      await _audioPlayer.resume();
     } else {
-      await _audioPlayer.play(DeviceFileSource(cachedFile.file.uri.path));
+      final cachedFile = await cacheRepository.retrieveTrack(trackId);
+      // A newer request (rapid next taps) replaced the item meanwhile.
+      if (mediaItem.valueOrNull?.id != trackId) return;
+
+      if (cachedFile == null) {
+        await _audioPlayer.play(UrlSource('${appConfig.baseUrl}/api/track/$trackId'));
+      } else {
+        await _audioPlayer.play(DeviceFileSource(cachedFile.file.uri.path));
+      }
+      _loadedTrackId = trackId;
     }
 
     playbackState.add(
@@ -179,78 +226,76 @@ class AudioPlayerHandler extends BaseAudioHandler {
   }
 
   @override
-  Future<void> skipToNext() {
-    final availableTracks = _getAvailableTracks();
+  Future<void> skipToNext() => _skip(forward: true);
 
-    if (availableTracks.isEmpty) {
-      return pause();
+  @override
+  Future<void> skipToPrevious() => _skip(forward: false);
+
+  /// Called when the loaded track finishes on its own.
+  Future<void> onTrackCompleted() => skipToNext();
+
+  Future<void> _skip({required bool forward}) async {
+    // Repeat replays the current track, for natural completion as well as
+    // explicit next/previous (in-app or from the OS media controls).
+    if (settingsRepository.repeat && _currentIndex >= 0 && _isAvailable(_currentIndex)) {
+      // Force a reload so a paused track restarts from 0 instead of resuming.
+      _loadedTrackId = null;
+      return play();
     }
 
-    late final Track nextTrack;
-    if (settingsRepository.repeat) {
-      nextTrack =
-          availableTracks.firstWhereOrNull((track) => track.id == mediaItem.valueOrNull!.id) ?? availableTracks.first;
-    } else {
-      if (settingsRepository.shuffle) {
-        final nextTrackPosition = _shuffledNext(
-          availableTracks,
-          availableTracks.indexWhere((track) => track.id == mediaItem.value?.id),
-        );
-        nextTrack = availableTracks[nextTrackPosition];
-      } else {
-        final lastTrackPosition = availableTracks.indexWhere((track) => track.id == mediaItem.value?.id);
-        final nextTrackPosition = lastTrackPosition < availableTracks.length - 1 ? lastTrackPosition + 1 : 0;
-        nextTrack = availableTracks[nextTrackPosition];
+    final nextIndex = settingsRepository.shuffle
+        ? _shuffledIndex(forward: forward)
+        : _sequentialIndex(forward: forward);
+
+    if (nextIndex == null) return pause();
+
+    if (settingsRepository.shuffle && forward && _currentIndex >= 0) {
+      _shuffleHistory.add(_currentIndex);
+    }
+
+    _currentIndex = nextIndex;
+    addMediaItem(currentPlaylist.tracks[nextIndex]);
+    return play();
+  }
+
+  /// The next playable index walking the queue in order, wrapping around.
+  /// Starts from the current position, so a playlist/artist/favourites queue
+  /// never falls back to the library order and duplicates are handled.
+  int? _sequentialIndex({required bool forward}) {
+    final length = currentPlaylist.tracks.length;
+    if (length == 0) return null;
+
+    final step = forward ? 1 : -1;
+    // If the current track isn't in the queue, start from its edge.
+    var index = _currentIndex >= 0 ? _currentIndex : (forward ? -1 : length);
+    for (var i = 0; i < length; i++) {
+      index = (index + step) % length;
+      if (_isAvailable(index)) return index;
+    }
+    return null;
+  }
+
+  int? _shuffledIndex({required bool forward}) {
+    if (!forward) {
+      // Previous in shuffle walks back through what was actually played.
+      while (_shuffleHistory.isNotEmpty) {
+        final index = _shuffleHistory.removeLast();
+        if (index < currentPlaylist.tracks.length && _isAvailable(index)) return index;
       }
     }
 
-    addMediaItem(nextTrack);
-    return play();
+    final candidates = [
+      for (var i = 0; i < currentPlaylist.tracks.length; i++)
+        if (i != _currentIndex && _isAvailable(i)) i,
+    ];
+    if (candidates.isNotEmpty) return candidates[_random.nextInt(candidates.length)];
+
+    // Single playable track: replay it rather than stopping.
+    return _currentIndex >= 0 && _isAvailable(_currentIndex) ? _currentIndex : null;
   }
 
-  @override
-  Future<void> skipToPrevious() {
-    final availableTracks = _getAvailableTracks();
-
-    if (availableTracks.isEmpty) {
-      return pause();
-    }
-
-    late final Track nextTrack;
-    if (settingsRepository.repeat) {
-      // Repeat replays the current track, matching skipToNext. Without this
-      // branch nextTrack stays unassigned and the late field throws.
-      nextTrack =
-          availableTracks.firstWhereOrNull((track) => track.id == mediaItem.valueOrNull!.id) ?? availableTracks.first;
-    } else if (settingsRepository.shuffle) {
-      final nextTrackPosition = _shuffledNext(
-        availableTracks,
-        availableTracks.indexWhere((track) => track.id == mediaItem.value?.id),
-      );
-      nextTrack = availableTracks[nextTrackPosition];
-    } else {
-      final lastTrackPosition = availableTracks.indexWhere((track) => track.id == mediaItem.value?.id);
-      final previousTrackPosition = lastTrackPosition > 0 ? lastTrackPosition - 1 : availableTracks.length - 1;
-      nextTrack = availableTracks[previousTrackPosition];
-    }
-
-    addMediaItem(nextTrack);
-    return play();
-  }
-
-  List<Track> _getAvailableTracks() {
+  bool _isAvailable(int index) {
     final isOffline = connectivityStatusRepository.statusSubject.value.contains(ConnectivityResult.none);
-
-    return isOffline
-        ? currentPlaylist.tracks.where((track) => cacheRepository.items.contains(track.id)).toList()
-        : currentPlaylist.tracks;
-  }
-
-  int _shuffledNext(List<Track> availableTracks, int excluding) {
-    var result = _random.nextInt(availableTracks.length);
-    while (result == excluding) {
-      result = _random.nextInt(availableTracks.length);
-    }
-    return result;
+    return !isOffline || cacheRepository.items.contains(currentPlaylist.tracks[index].id);
   }
 }

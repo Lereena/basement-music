@@ -26,7 +26,7 @@ class PlayerCubit extends Cubit<PlayerState> {
         audioHandler.pausePreviewAtStart();
         emit(PlayerState.pause(currentTrack: state.currentTrack));
       } else {
-        next();
+        _afterSkip(audioHandler.onTrackCompleted());
       }
     });
 
@@ -50,12 +50,22 @@ class PlayerCubit extends Cubit<PlayerState> {
     });
   }
 
+  /// Starts [track] with [playlist] as the new queue (all tracks if null).
+  /// Only for starting playback from a list — to continue the loaded track
+  /// use [resume], which keeps the current queue.
   Future<void> play({required Track track, Playlist? playlist, String? streamUrl}) async {
-    audioHandler.currentPlaylist = playlist ?? Playlist.anonymous(tracksRepository.items);
-    audioHandler.addMediaItem(track, streamUrl: streamUrl);
+    audioHandler.playFrom(playlist ?? Playlist.anonymous(tracksRepository.items), track, streamUrl: streamUrl);
     await audioHandler.play();
     emit(PlayerState.play(currentTrack: track));
     _warmupFileLyricsProbe(track);
+  }
+
+  /// Continues the loaded track without touching the queue.
+  Future<void> resume() async {
+    if (audioHandler.mediaItem.valueOrNull == null) return;
+    await audioHandler.play();
+    emit(PlayerState.play(currentTrack: _currentTrack));
+    _warmupFileLyricsProbe(_currentTrack);
   }
 
   Future<void> pause() async {
@@ -63,22 +73,21 @@ class PlayerCubit extends Cubit<PlayerState> {
     emit(PlayerState.pause(currentTrack: state.currentTrack));
   }
 
-  Future<void> playByShortcut() async {
-    await audioHandler.play();
-    emit(PlayerState.play(currentTrack: _currentTrack));
-    _warmupFileLyricsProbe(_currentTrack);
-  }
+  Future<void> next() => _afterSkip(audioHandler.skipToNext());
 
-  Future<void> next() async {
-    await audioHandler.skipToNext();
-    emit(PlayerState.play(currentTrack: _currentTrack));
-    _warmupFileLyricsProbe(_currentTrack);
-  }
+  Future<void> previous() => _afterSkip(audioHandler.skipToPrevious());
 
-  Future<void> previous() async {
-    await audioHandler.skipToPrevious();
-    emit(PlayerState.play(currentTrack: _currentTrack));
-    _warmupFileLyricsProbe(_currentTrack);
+  // A skip pauses instead when nothing in the queue is playable (e.g. offline
+  // with nothing cached), so reflect the handler's real state.
+  Future<void> _afterSkip(Future<void> skip) async {
+    await skip;
+    if (isClosed) return;
+    if (audioHandler.playbackState.value.playing) {
+      emit(PlayerState.play(currentTrack: _currentTrack));
+      _warmupFileLyricsProbe(_currentTrack);
+    } else {
+      emit(PlayerState.pause(currentTrack: _currentTrack));
+    }
   }
 
   void _playByExternalControls() {
@@ -114,8 +123,13 @@ class PlayerCubit extends Cubit<PlayerState> {
     );
   }
 
-  Track get _currentTrack => tracksRepository.items.firstWhere(
-    (track) => track.id == audioHandler.mediaItem.value?.id,
-    orElse: () => state.currentTrack,
-  );
+  // Prefers the library copy (freshest metadata), then the queue's own copy —
+  // playlist/favourites tracks may not be in the loaded library list.
+  Track get _currentTrack {
+    final id = audioHandler.mediaItem.valueOrNull?.id;
+    final queueTrack = audioHandler.currentQueueTrack;
+    return tracksRepository.items.firstWhereOrNull((track) => track.id == id) ??
+        (queueTrack?.id == id ? queueTrack : null) ??
+        state.currentTrack;
+  }
 }
