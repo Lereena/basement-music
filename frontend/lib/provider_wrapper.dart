@@ -9,6 +9,7 @@ import 'package:basement_music/bloc/settings_cubit/settings_cubit.dart';
 import 'package:basement_music/bloc/soulseek_login_cubit/soulseek_login_cubit.dart';
 import 'package:basement_music/bloc/soulseek_settings_cubit/soulseek_settings_cubit.dart';
 import 'package:basement_music/bloc/track_progress_cubit/track_progress_cubit.dart';
+import 'package:basement_music/bloc/wrapped_cubit/wrapped_cubit.dart';
 import 'package:basement_music/repositories/admin_repository.dart';
 import 'package:basement_music/repositories/albums_repository.dart';
 import 'package:basement_music/repositories/artists_repository.dart';
@@ -17,6 +18,7 @@ import 'package:basement_music/repositories/favourites_repository.dart';
 import 'package:basement_music/repositories/lyrics_repository.dart';
 import 'package:basement_music/repositories/repositories.dart';
 import 'package:basement_music/repositories/soulseek_repository.dart';
+import 'package:basement_music/repositories/wrapped_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -38,6 +40,7 @@ class ProviderWrapper extends StatelessWidget {
     required this.soulseekRepository,
     required this.statsRepository,
     required this.lyricsRepository,
+    required this.wrappedRepository,
     required this.authCubit,
   });
 
@@ -56,6 +59,7 @@ class ProviderWrapper extends StatelessWidget {
   final SoulseekRepository soulseekRepository;
   final StatsRepository statsRepository;
   final LyricsRepository lyricsRepository;
+  final WrappedRepository wrappedRepository;
   final AuthCubit authCubit;
 
   @override
@@ -76,10 +80,12 @@ class ProviderWrapper extends StatelessWidget {
         RepositoryProvider.value(value: soulseekRepository),
         RepositoryProvider.value(value: statsRepository),
         RepositoryProvider.value(value: lyricsRepository),
+        RepositoryProvider.value(value: wrappedRepository),
       ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider.value(value: authCubit),
+          BlocProvider(create: (_) => WrappedCubit(wrappedRepository, authCubit), lazy: false),
           BlocProvider(create: (_) => SoulseekLoginCubit(soulseekRepository)..loadStatus()),
           BlocProvider(create: (_) => SoulseekSettingsCubit(soulseekRepository)..load()),
           BlocProvider(

@@ -14,6 +14,7 @@ import 'package:basement_music/repositories/favourites_repository.dart';
 import 'package:basement_music/repositories/lyrics_repository.dart';
 import 'package:basement_music/repositories/repositories.dart';
 import 'package:basement_music/repositories/soulseek_repository.dart';
+import 'package:basement_music/repositories/wrapped_repository.dart';
 import 'package:basement_music/rest_client.dart';
 import 'package:basement_music/routing/router.dart';
 import 'package:basement_music/services/listen_tracker.dart';
@@ -84,6 +85,7 @@ Future<void> runBasement(AppConfig config) async {
   final soulseekRepository = SoulseekRepository(restClient);
   final statsRepository = StatsRepository(restClient, connectivityStatusRepository, persistenceBox: statsBox);
   final lyricsRepository = LyricsRepository(restClient, dio);
+  final wrappedRepository = WrappedRepository(restClient);
 
   final authCubit = AuthCubit(authRepository, statsRepository);
   final router = AppRouter.createRouter(authCubit);
@@ -132,6 +134,7 @@ Future<void> runBasement(AppConfig config) async {
       statsRepository: statsRepository,
       listenTracker: listenTracker,
       lyricsRepository: lyricsRepository,
+      wrappedRepository: wrappedRepository,
       authCubit: authCubit,
       router: router,
     ),
@@ -154,6 +157,7 @@ class BasementMusic extends StatelessWidget {
   final StatsRepository statsRepository;
   final ListenTracker listenTracker;
   final LyricsRepository lyricsRepository;
+  final WrappedRepository wrappedRepository;
   final AuthCubit authCubit;
   final GoRouter router;
 
@@ -174,6 +178,7 @@ class BasementMusic extends StatelessWidget {
     required this.statsRepository,
     required this.listenTracker,
     required this.lyricsRepository,
+    required this.wrappedRepository,
     required this.authCubit,
     required this.router,
   });
@@ -195,6 +200,7 @@ class BasementMusic extends StatelessWidget {
       soulseekRepository: soulseekRepository,
       statsRepository: statsRepository,
       lyricsRepository: lyricsRepository,
+      wrappedRepository: wrappedRepository,
       authCubit: authCubit,
       child: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (_, settingsState) => Sizer(

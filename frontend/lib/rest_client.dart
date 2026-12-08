@@ -17,6 +17,7 @@ import 'package:basement_music/models/soulseek_status.dart';
 import 'package:basement_music/models/soulseek_temp_track.dart';
 import 'package:basement_music/models/track.dart';
 import 'package:basement_music/models/video_info.dart';
+import 'package:basement_music/models/wrapped.dart';
 
 part 'rest_client.g.dart';
 
@@ -258,6 +259,30 @@ abstract class RestClient {
 
   @GET('/admin/listens')
   Future<ListenStatsPage> getListenStats(@Query('page') int page, @Query('page_size') int pageSize);
+
+  // Wrapped
+  @GET('/user/wrapped')
+  Future<UserWrapped> getMyWrapped();
+
+  @POST('/user/wrapped/seen')
+  Future<void> markWrappedSeen();
+
+  @GET('/admin/wrapped')
+  Future<WrappedCampaign> getWrappedCampaign(@Query('year') int year);
+
+  @POST('/admin/wrapped/generate')
+  @FormUrlEncoded()
+  Future<WrappedCampaign> generateWrapped(@Field('year') int year);
+
+  @POST('/admin/wrapped/publish')
+  Future<WrappedCampaign> publishWrapped(@Body() Map<String, dynamic> body);
+
+  @POST('/admin/wrapped/unpublish')
+  @FormUrlEncoded()
+  Future<WrappedCampaign> unpublishWrapped(@Field('year') int year);
+
+  @GET('/admin/wrapped/preview')
+  Future<UserWrapped> previewWrapped(@Query('year') int year);
 
   // Admin
   @DELETE('/admin/track/{id}')
