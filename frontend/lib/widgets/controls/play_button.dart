@@ -28,7 +28,13 @@ class PlayButton extends StatelessWidget {
 
     return InkWell(
       onTap: () {
-        if (isBottomPlayer && state.isInitial) return;
+        if (isBottomPlayer) {
+          // The player's own button continues the loaded track. Calling play()
+          // here would replace the queue (playlist, artist, favourites) with
+          // all tracks, so "next" would follow the library order.
+          if (!state.isInitial) playerCubit.resume();
+          return;
+        }
         playerCubit.play(track: track, playlist: openedPlaylist);
       },
       child: Icon(Icons.play_arrow_rounded, size: size, color: color),
