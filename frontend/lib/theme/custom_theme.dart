@@ -1,5 +1,6 @@
 import 'package:basement_music/theme/app_radius.dart';
 import 'package:basement_music/theme/app_semantic_colors.dart';
+import 'package:basement_music/theme/app_spacing.dart';
 import 'package:basement_music/theme/app_typography.dart';
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
@@ -12,32 +13,45 @@ import 'package:flutter/material.dart';
 /// containers and surface tints in both modes.
 class CustomTheme {
   static ThemeData get lightTheme {
-    return FlexThemeData.light(
-      scheme: FlexScheme.damask,
-      appBarStyle: FlexAppBarStyle.scaffoldBackground,
-      surfaceMode: FlexSurfaceMode.levelSurfacesLowScaffold,
-      blendLevel: 2,
-      keyColors: _keyColors,
-      subThemesData: _subThemesData,
-      visualDensity: FlexColorScheme.comfortablePlatformDensity,
-      textTheme: AppTypography.textTheme,
-      extensions: const [AppSemanticColors.light],
+    return _withFloatingSnackBars(
+      FlexThemeData.light(
+        scheme: FlexScheme.damask,
+        appBarStyle: FlexAppBarStyle.scaffoldBackground,
+        surfaceMode: FlexSurfaceMode.levelSurfacesLowScaffold,
+        blendLevel: 2,
+        keyColors: _keyColors,
+        subThemesData: _subThemesData,
+        visualDensity: FlexColorScheme.comfortablePlatformDensity,
+        textTheme: AppTypography.textTheme,
+        extensions: const [AppSemanticColors.light],
+      ),
     );
   }
 
   static ThemeData get darkTheme {
-    return FlexThemeData.dark(
-      scheme: FlexScheme.damask,
-      appBarStyle: FlexAppBarStyle.scaffoldBackground,
-      surfaceMode: FlexSurfaceMode.levelSurfacesLowScaffold,
-      blendLevel: 8,
-      keyColors: _keyColors,
-      subThemesData: _subThemesData,
-      visualDensity: FlexColorScheme.comfortablePlatformDensity,
-      textTheme: AppTypography.textTheme,
-      extensions: const [AppSemanticColors.dark],
+    return _withFloatingSnackBars(
+      FlexThemeData.dark(
+        scheme: FlexScheme.damask,
+        appBarStyle: FlexAppBarStyle.scaffoldBackground,
+        surfaceMode: FlexSurfaceMode.levelSurfacesLowScaffold,
+        blendLevel: 8,
+        keyColors: _keyColors,
+        subThemesData: _subThemesData,
+        visualDensity: FlexColorScheme.comfortablePlatformDensity,
+        textTheme: AppTypography.textTheme,
+        extensions: const [AppSemanticColors.dark],
+      ),
     );
   }
+
+  /// Flex rounds the full-width (fixed) snackbar too, which looks odd, so
+  /// snackbars float with a gap around them instead.
+  static ThemeData _withFloatingSnackBars(ThemeData theme) => theme.copyWith(
+    snackBarTheme: theme.snackBarTheme.copyWith(
+      behavior: SnackBarBehavior.floating,
+      insetPadding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+    ),
+  );
 
   /// Seed M3 tonal palettes from the damask key colors, but pin the primary
   /// so the brand terracotta stays exact.
@@ -60,7 +74,7 @@ class CustomTheme {
     inputDecoratorUnfocusedHasBorder: false,
     fabUseShape: true,
     fabRadius: AppRadius.lg,
-    snackBarRadius: AppRadius.sm,
+    snackBarRadius: AppRadius.xs,
     navigationBarIndicatorOpacity: 1,
     navigationRailIndicatorOpacity: 1,
   );

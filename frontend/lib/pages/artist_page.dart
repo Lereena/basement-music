@@ -1,4 +1,5 @@
 import 'package:basement_music/bloc/artist_cubit/artist_cubit.dart';
+import 'package:basement_music/bloc/player_cubit/player_cubit.dart';
 import 'package:basement_music/models/album.dart';
 import 'package:basement_music/models/artist.dart';
 import 'package:basement_music/models/playlist.dart';
@@ -75,12 +76,25 @@ class _ArtistViewState extends State<_ArtistView> {
 
   final _selectedTrackKey = GlobalKey();
 
+  /// The linked track stays highlighted until playback of any track starts.
+  late bool _highlightSelected = widget.selectedTrackId != null;
+
   Artist get artist => widget.artist;
 
   @override
   void initState() {
     super.initState();
     if (widget.selectedTrackId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelectedTrack());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ArtistView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Linked to another track while this page is already open.
+    if (widget.selectedTrackId != oldWidget.selectedTrackId && widget.selectedTrackId != null) {
+      _highlightSelected = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelectedTrack());
     }
   }
@@ -198,17 +212,24 @@ class _ArtistViewState extends State<_ArtistView> {
           // Eager (non-lazy) list so the linked track is laid out and can be
           // scrolled to; the list is short by design (preview of top tracks).
           SliverToBoxAdapter(
-            child: Column(
-              children: [
-                for (var index = 0; index < visibleTracks.length; index++)
-                  TrackCard(
-                    key: index == selectedIndex ? _selectedTrackKey : null,
-                    track: visibleTracks[index],
-                    containingPlaylist: Playlist.anonymous(visibleTracks),
-                    openedPlaylist: Playlist.anonymous(visibleTracks),
-                    highlighted: index == selectedIndex,
-                  ),
-              ],
+            child: BlocListener<PlayerCubit, PlayerState>(
+              listenWhen: (previous, current) =>
+                  _highlightSelected &&
+                  current.isPlay &&
+                  (!previous.isPlay || previous.currentTrack != current.currentTrack),
+              listener: (_, _) => setState(() => _highlightSelected = false),
+              child: Column(
+                children: [
+                  for (var index = 0; index < visibleTracks.length; index++)
+                    TrackCard(
+                      key: index == selectedIndex ? _selectedTrackKey : null,
+                      track: visibleTracks[index],
+                      containingPlaylist: Playlist.anonymous(visibleTracks),
+                      openedPlaylist: Playlist.anonymous(visibleTracks),
+                      highlighted: _highlightSelected && index == selectedIndex,
+                    ),
+                ],
+              ),
             ),
           ),
           if (tracks.length > _maxTracks)

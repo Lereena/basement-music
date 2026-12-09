@@ -1,10 +1,11 @@
 import 'package:basement_music/bloc/cacher_cubit/cacher_cubit.dart';
 import 'package:basement_music/bloc/favourites_cubit/favourites_cubit.dart';
+import 'package:basement_music/models/artist.dart';
 import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/models/track.dart';
+import 'package:basement_music/routing/routes.dart';
 import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/utils/track_link.dart';
-import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/dialogs/add_to_playlist_dialog.dart';
 import 'package:basement_music/widgets/dialogs/remove_from_playlist_dialog.dart';
 import 'package:basement_music/widgets/dialogs/set_album_dialog.dart';
@@ -13,6 +14,7 @@ import 'package:basement_music/widgets/edit_track.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class MoreButton extends StatelessWidget {
   final Track track;
@@ -47,22 +49,13 @@ class MoreButton extends StatelessWidget {
                 },
               ),
               _MenuOption(
-                icon: Icons.content_copy,
-                label: 'Copy track name',
+                icon: Icons.person_search_outlined,
+                label: 'Go to Artist',
                 onPressed: () {
                   Navigator.pop(context);
-                  copyText(outerContext, track.title, label: 'Track name');
+                  _goToArtist(outerContext, artistFuture);
                 },
               ),
-              if (track.artist.isNotEmpty)
-                _MenuOption(
-                  icon: Icons.content_copy,
-                  label: 'Copy artist name',
-                  onPressed: () {
-                    Navigator.pop(context);
-                    copyText(outerContext, track.artist, label: 'Artist name');
-                  },
-                ),
               _MenuOption(
                 icon: Icons.edit_outlined,
                 label: 'Edit track info',
@@ -136,6 +129,17 @@ class MoreButton extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Opens the track's (first credited) artist with this track highlighted.
+  Future<void> _goToArtist(BuildContext context, Future<Artist?> artistFuture) async {
+    final artist = await artistFuture;
+    if (!context.mounted) return;
+    if (artist == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This track has no artist page')));
+      return;
+    }
+    context.go(RouteName.artist(artist.id, trackId: track.id));
   }
 }
 

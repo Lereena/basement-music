@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 /// Matches the radii configured in [FlexSubThemesData] inside CustomTheme, so
 /// custom-drawn containers line up with themed Material components.
 abstract final class AppRadius {
+  /// 4 — compact transient surfaces: snackbars.
+  static const double xs = 4;
+
   /// 8 — small elements: chips, thumbnails, inline tags.
   static const double sm = 8;
 
@@ -20,6 +23,7 @@ abstract final class AppRadius {
   /// Fully rounded (pills, circular avatars).
   static const double full = 999;
 
+  static const BorderRadius xsAll = BorderRadius.all(Radius.circular(xs));
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));
   static const BorderRadius mdAll = BorderRadius.all(Radius.circular(md));
   static const BorderRadius lgAll = BorderRadius.all(Radius.circular(lg));

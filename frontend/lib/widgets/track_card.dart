@@ -60,9 +60,8 @@ class TrackCard extends StatelessWidget {
                       color: isCurrent
                           ? context.semanticColors.nowPlayingHighlight
                           : highlighted
-                          ? context.colorScheme.secondaryContainer
+                          ? context.colorScheme.onSurface.withValues(alpha: 0.06)
                           : null,
-                      border: highlighted ? Border.all(color: context.colorScheme.secondary) : null,
                       borderRadius: AppRadius.mdAll,
                     ),
                     child: Row(
