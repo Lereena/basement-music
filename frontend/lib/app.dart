@@ -137,6 +137,7 @@ Future<void> runBasement(AppConfig config) async {
       wrappedRepository: wrappedRepository,
       authCubit: authCubit,
       router: router,
+      appConfig: config,
     ),
   );
 }
@@ -160,6 +161,7 @@ class BasementMusic extends StatelessWidget {
   final WrappedRepository wrappedRepository;
   final AuthCubit authCubit;
   final GoRouter router;
+  final AppConfig appConfig;
 
   const BasementMusic({
     super.key,
@@ -181,6 +183,7 @@ class BasementMusic extends StatelessWidget {
     required this.wrappedRepository,
     required this.authCubit,
     required this.router,
+    required this.appConfig,
   });
 
   @override
@@ -202,6 +205,7 @@ class BasementMusic extends StatelessWidget {
       lyricsRepository: lyricsRepository,
       wrappedRepository: wrappedRepository,
       authCubit: authCubit,
+      appConfig: appConfig,
       child: BlocBuilder<SettingsCubit, SettingsState>(
         builder: (_, settingsState) => Sizer(
           builder: (_, _, _) => MaterialApp.router(

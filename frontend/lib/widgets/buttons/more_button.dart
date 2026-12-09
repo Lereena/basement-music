@@ -3,6 +3,7 @@ import 'package:basement_music/bloc/favourites_cubit/favourites_cubit.dart';
 import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/models/track.dart';
 import 'package:basement_music/theme/theme.dart';
+import 'package:basement_music/utils/track_link.dart';
 import 'package:basement_music/widgets/dialogs/add_to_playlist_dialog.dart';
 import 'package:basement_music/widgets/dialogs/remove_from_playlist_dialog.dart';
 import 'package:basement_music/widgets/dialogs/set_album_dialog.dart';
@@ -29,10 +30,21 @@ class MoreButton extends StatelessWidget {
     return InkWell(
       child: const Icon(Icons.more_vert),
       onTap: () {
+        final outerContext = context;
+        final artistFuture = TrackLink.resolveArtist(context, track);
+
         showDialog(
           context: context,
           builder: (context) => SimpleDialog(
             children: [
+              _MenuOption(
+                icon: Icons.link,
+                label: 'Copy link',
+                onPressed: () {
+                  Navigator.pop(context);
+                  TrackLink.copy(outerContext, track, artistFuture);
+                },
+              ),
               _MenuOption(
                 icon: Icons.edit_outlined,
                 label: 'Edit track info',

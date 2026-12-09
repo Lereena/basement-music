@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.basement_music",
+      "sha256_cert_fingerprints": [
+        "B2:4F:E1:88:63:2D:7D:9B:24:29:8D:8A:84:46:50:2B:23:97:80:48:5A:D4:35:EA:EC:86:CF:5B:56:2C:3F:21",
+        "6D:27:25:C2:56:6C:38:45:77:57:FE:1E:59:15:52:E9:3F:0A:5A:A7:FE:D9:DD:80:5A:3C:E4:08:E4:9C:28:D3"
+      ]
+    }
+  }
+]

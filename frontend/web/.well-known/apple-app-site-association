@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["3UPLK28ZLT.app.lereenadem.basement"],
+        "components": [{ "/": "/library/*" }]
+      }
+    ]
+  }
+}

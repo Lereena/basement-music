@@ -43,13 +43,22 @@ class AppRouter {
       redirect: (context, state) {
         final loc = state.matchedLocation;
         final authState = authCubit.state;
+        final isAuthPage = loc == RouteName.login || loc == RouteName.registerCode;
+
+        // Where to land once authenticated: carried through the auth pages so an
+        // opened link (e.g. a shared track) isn't replaced by the home page.
+        final from = isAuthPage ? state.uri.queryParameters[RouteName.fromParam] : state.uri.toString();
+        final returnTo = from != null && from.startsWith('/') && from != RouteName.initial ? from : null;
+
+        String withReturn(String path) =>
+            returnTo == null ? path : Uri(path: path, queryParameters: {RouteName.fromParam: returnTo}).toString();
 
         return authState.when(
           loading: () => null,
-          unauthenticated: () => loc == RouteName.login ? null : RouteName.login,
-          pendingRegistration: () => loc == RouteName.registerCode ? null : RouteName.registerCode,
-          authenticated: (_) => (loc == RouteName.login || loc == RouteName.registerCode) ? RouteName.tracks : null,
-          error: (_) => loc == RouteName.login ? null : RouteName.login,
+          unauthenticated: () => loc == RouteName.login ? null : withReturn(RouteName.login),
+          pendingRegistration: () => loc == RouteName.registerCode ? null : withReturn(RouteName.registerCode),
+          authenticated: (_) => isAuthPage ? (returnTo ?? RouteName.tracks) : null,
+          error: (_) => loc == RouteName.login ? null : withReturn(RouteName.login),
         );
       },
       routes: <RouteBase>[
@@ -140,7 +149,10 @@ class AppRouter {
                       path: "artist/:id",
                       pageBuilder: (_, state) => MaterialPage(
                         key: ValueKey(state.uri.toString()),
-                        child: ArtistPage(artistId: state.pathParameters['id']!),
+                        child: ArtistPage(
+                          artistId: state.pathParameters['id']!,
+                          selectedTrackId: state.uri.queryParameters[RouteName.artistTrackParam],
+                        ),
                       ),
                     ),
                     GoRoute(

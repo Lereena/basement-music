@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -51,6 +52,30 @@ class ArtistsRepository {
     artistsSubject.add(List.of(_items));
 
     return artist;
+  }
+
+  /// The artist page a track belongs to. For multi-artist tracks the first
+  /// artist named in [Track.artist] wins. Uses the cached list when it already
+  /// knows the track, otherwise refreshes it. Returns null if none is linked.
+  Future<Artist?> primaryArtistOf(Track track) async {
+    Artist? find() {
+      final owners = _items.where((a) => a.tracks?.any((t) => t.id == track.id) ?? false).toList();
+      if (owners.isEmpty) return null;
+
+      final names = track.artist.split(',').map((n) => n.trim().toLowerCase()).toList();
+      int rank(Artist a) {
+        final i = names.indexOf(a.name.toLowerCase());
+        return i == -1 ? names.length : i;
+      }
+
+      return owners.sortedBy<num>(rank).first;
+    }
+
+    final cached = find();
+    if (cached != null) return cached;
+
+    await getAllArtists();
+    return find();
   }
 
   Future<void> updateArtistImage(String artistId, List<int> bytes, String filename) async {

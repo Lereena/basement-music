@@ -20,7 +20,17 @@ class TrackCard extends StatelessWidget {
   final Playlist? containingPlaylist;
   final Playlist? openedPlaylist;
 
-  const TrackCard({super.key, required this.track, this.active = true, this.containingPlaylist, this.openedPlaylist});
+  /// Draws attention to the card, e.g. the track a shared link points at.
+  final bool highlighted;
+
+  const TrackCard({
+    super.key,
+    required this.track,
+    this.active = true,
+    this.containingPlaylist,
+    this.openedPlaylist,
+    this.highlighted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +56,12 @@ class TrackCard extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
                     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
                     decoration: BoxDecoration(
-                      color: isCurrent ? context.semanticColors.nowPlayingHighlight : null,
+                      color: isCurrent
+                          ? context.semanticColors.nowPlayingHighlight
+                          : highlighted
+                          ? context.colorScheme.secondaryContainer
+                          : null,
+                      border: highlighted ? Border.all(color: context.colorScheme.secondary) : null,
                       borderRadius: AppRadius.mdAll,
                     ),
                     child: Row(

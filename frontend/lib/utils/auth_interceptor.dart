@@ -9,7 +9,11 @@ class AuthInterceptor extends Interceptor {
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
-    final user = FirebaseAuth.instance.currentUser;
+    // On a cold start (web refresh, opened link) Firebase restores the session
+    // asynchronously; wait for that first auth state instead of sending the
+    // request unauthenticated.
+    final auth = FirebaseAuth.instance;
+    final user = auth.currentUser ?? await auth.authStateChanges().first;
     if (user != null) {
       final token = await user.getIdToken();
       options.headers['Authorization'] = 'Bearer $token';
