@@ -104,6 +104,15 @@ class PlaylistsRepository {
     );
   }
 
+  Future<List<Playlist>> getFavouritePlaylists() async {
+    final result = await _restClient.getFavouritePlaylists();
+    return result.map(_resolveImageUrl).toList();
+  }
+
+  Future<void> addFavouritePlaylist(String playlistId) => _restClient.addFavouritePlaylist(playlistId);
+
+  Future<void> removeFavouritePlaylist(String playlistId) => _restClient.removeFavouritePlaylist(playlistId);
+
   Playlist _resolveImageUrl(Playlist p) {
     if (p.image == null || p.image!.startsWith('http')) return p;
     return p.copyWith(image: '$_baseUrl${p.image!}');

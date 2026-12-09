@@ -1,10 +1,8 @@
 import 'package:basement_music/bloc/artists_cubit/artists_cubit.dart';
 import 'package:basement_music/bloc/connectivity_status_cubit/connectivity_status_cubit.dart';
-import 'package:basement_music/bloc/favourites_cubit/favourites_cubit.dart';
 import 'package:basement_music/bloc/playlists_cubit/playlists_cubit.dart';
 import 'package:basement_music/bloc/settings_cubit/settings_cubit.dart';
 import 'package:basement_music/bloc/tracks_cubit/tracks_cubit.dart';
-import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/repositories/artists_repository.dart';
 import 'package:basement_music/repositories/repositories.dart';
 import 'package:basement_music/routing/breakpoints.dart';
@@ -13,6 +11,7 @@ import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/utils/horizontal_space_reducer.dart';
 import 'package:basement_music/widgets/artist_card.dart';
 import 'package:basement_music/widgets/create_playlist.dart';
+import 'package:basement_music/widgets/favourites_view.dart';
 import 'package:basement_music/widgets/playlist_card.dart';
 import 'package:basement_music/widgets/scrollable_placeholder.dart';
 import 'package:basement_music/widgets/track_card.dart';
@@ -57,12 +56,7 @@ enum LibraryPageTab {
       artistsCubit.loadArtists();
       await newState;
     },
-    LibraryPageTab.favourites => (context) async {
-      final favouritesCubit = context.read<FavouritesCubit>();
-      final newState = favouritesCubit.stream.first;
-      favouritesCubit.loadFavourites();
-      await newState;
-    },
+    LibraryPageTab.favourites => FavouritesView.refresh,
   };
 }
 

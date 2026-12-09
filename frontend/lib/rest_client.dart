@@ -253,6 +253,15 @@ abstract class RestClient {
   @DELETE('/user/favourites/{trackId}')
   Future<void> removeFavourite(@Path('trackId') String trackId);
 
+  @GET('/user/favourites/playlists')
+  Future<List<Playlist>> getFavouritePlaylists();
+
+  @POST('/user/favourites/playlists/{playlistId}')
+  Future<void> addFavouritePlaylist(@Path('playlistId') String playlistId);
+
+  @DELETE('/user/favourites/playlists/{playlistId}')
+  Future<void> removeFavouritePlaylist(@Path('playlistId') String playlistId);
+
   // Stats
   @POST('/user/listens')
   Future<void> postListens(@Body() List<ListenEvent> events);

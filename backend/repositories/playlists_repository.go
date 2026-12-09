@@ -98,8 +98,12 @@ func (repo *PlaylistsRepository) UpdatePlaylistImage(w http.ResponseWriter, r *h
 }
 
 func (repo *PlaylistsRepository) loadOrderedTracks(playlistId string) []models.Track {
+	return loadOrderedPlaylistTracks(repo.DB, playlistId)
+}
+
+func loadOrderedPlaylistTracks(db *gorm.DB, playlistId string) []models.Track {
 	var tracks []models.Track
-	repo.DB.Raw(`
+	db.Raw(`
 		SELECT t.id, t.created_at, t.updated_at, t.deleted_at, t.title, t.artist, t.duration, t.cover, t.url
 		FROM tracks t
 		JOIN playlist_tracks pt ON pt.track_id = t.id
@@ -187,9 +191,11 @@ func (repo *PlaylistsRepository) DeletePlaylist(w http.ResponseWriter, r *http.R
 	err := repo.DB.Where(&models.Playlist{Id: playlistId}).First(&playlist).Error
 	if err != nil {
 		respond.RespondError(w, http.StatusNotFound, "Playlist not found")
+		return
 	}
 
 	repo.DB.Delete(playlist)
+	repo.DB.Unscoped().Where("playlist_id = ?", playlistId).Delete(&models.FavouritePlaylist{})
 }
 
 func (repo *PlaylistsRepository) GetPlaylist(w http.ResponseWriter, r *http.Request) {

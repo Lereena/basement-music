@@ -116,6 +116,9 @@ func main() {
 	protected.HandleFunc("/auth/me", authRepo.Me).Methods("GET")
 
 	// User routes
+	protected.HandleFunc("/user/favourites/playlists", favsRepo.GetFavouritePlaylists).Methods("GET")
+	protected.HandleFunc("/user/favourites/playlists/{playlistId}", favsRepo.AddFavouritePlaylist).Methods("POST")
+	protected.HandleFunc("/user/favourites/playlists/{playlistId}", favsRepo.RemoveFavouritePlaylist).Methods("DELETE")
 	protected.HandleFunc("/user/favourites", favsRepo.GetFavourites).Methods("GET")
 	protected.HandleFunc("/user/favourites/{trackId}", favsRepo.AddFavourite).Methods("POST")
 	protected.HandleFunc("/user/favourites/{trackId}", favsRepo.RemoveFavourite).Methods("DELETE")

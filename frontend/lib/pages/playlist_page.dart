@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:basement_music/bloc/favourite_playlists_cubit/favourite_playlists_cubit.dart';
 import 'package:basement_music/bloc/playlist_cubit/playlist_cubit.dart';
 import 'package:basement_music/repositories/playlists_repository.dart';
 import 'package:basement_music/routing/routes.dart';
+import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/utils/horizontal_space_reducer.dart';
 import 'package:basement_music/widgets/app_bar.dart';
 import 'package:basement_music/widgets/playlist_cache_action.dart';
@@ -75,6 +77,19 @@ class _PlaylistPage extends StatelessWidget {
 
   List<Widget> _appBarActions({List<String>? tracksIds}) => [
     if (!kIsWeb && Platform.isAndroid && tracksIds != null) PlaylistCacheAction(trackIds: tracksIds),
+    Builder(
+      builder: (context) {
+        final isFav = context.select<FavouritePlaylistsCubit, bool>((cubit) => cubit.isFavourite(playlistId));
+        return IconButton(
+          tooltip: isFav ? 'Remove from Favourites' : 'Add to Favourites',
+          onPressed: () => context.read<FavouritePlaylistsCubit>().toggleFavourite(playlistId),
+          icon: Icon(
+            isFav ? Icons.favorite : Icons.favorite_border,
+            color: isFav ? context.semanticColors.favourite : null,
+          ),
+        );
+      },
+    ),
     Builder(
       builder: (context) {
         return IconButton(

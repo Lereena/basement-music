@@ -2,6 +2,7 @@ import 'package:basement_music/audio_player_handler.dart';
 import 'package:basement_music/bloc/auth_cubit/auth_cubit.dart';
 import 'package:basement_music/bloc/cacher_cubit/cacher_cubit.dart';
 import 'package:basement_music/bloc/connectivity_status_cubit/connectivity_status_cubit.dart';
+import 'package:basement_music/bloc/favourite_playlists_cubit/favourite_playlists_cubit.dart';
 import 'package:basement_music/bloc/favourites_cubit/favourites_cubit.dart';
 import 'package:basement_music/bloc/lyrics_cubit/lyrics_cubit.dart';
 import 'package:basement_music/bloc/player_cubit/player_cubit.dart';
@@ -91,6 +92,7 @@ class ProviderWrapper extends StatelessWidget {
           BlocProvider(
             create: (_) => FavouritesCubit(favouritesRepository, tracksRepository: tracksRepository)..loadFavourites(),
           ),
+          BlocProvider(create: (_) => FavouritePlaylistsCubit(playlistsRepository)..load()),
           BlocProvider(create: (_) => ConnectivityStatusCubit(connectivityStatusRepository)),
           BlocProvider(create: (_) => TrackProgressCubit(audioHandler)),
           BlocProvider(create: (_) => LyricsCubit(lyricsRepository, tracksRepository)),
