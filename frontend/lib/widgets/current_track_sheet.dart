@@ -41,22 +41,30 @@ class _CurrentTrackSheetBody extends StatelessWidget {
       listenWhen: (previous, current) =>
           previous.currentTrack != Track.empty() && current.currentTrack == Track.empty(),
       listener: (context, _) => Navigator.of(context).pop(),
-      child: Padding(
-        padding: EdgeInsets.only(top: safeInsets.top, bottom: safeInsets.bottom),
-        child: Column(
-          children: [
-            Expanded(
-              child: CurrentTrackView(
-                expanded: true,
-                leading: IconButton(
-                  icon: const Icon(Icons.expand_more, size: 36),
-                  tooltip: 'Collapse',
-                  onPressed: () => Navigator.of(context).pop(),
+      // The sheet is its own route above the page's Scaffold, so give it a
+      // messenger of its own — otherwise snackbars (e.g. "Track name copied")
+      // would show up behind it.
+      child: ScaffoldMessenger(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Padding(
+            padding: EdgeInsets.only(top: safeInsets.top, bottom: safeInsets.bottom),
+            child: Column(
+              children: [
+                Expanded(
+                  child: CurrentTrackView(
+                    expanded: true,
+                    leading: IconButton(
+                      icon: const Icon(Icons.expand_more, size: 36),
+                      tooltip: 'Collapse',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 20),
+              ],
             ),
-            const SizedBox(height: 20),
-          ],
+          ),
         ),
       ),
     );

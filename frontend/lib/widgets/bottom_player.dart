@@ -2,6 +2,7 @@ import 'package:basement_music/bloc/player_cubit/player_cubit.dart';
 import 'package:basement_music/bloc/track_progress_cubit/track_progress_cubit.dart';
 import 'package:basement_music/models/track.dart';
 import 'package:basement_music/theme/theme.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/controls/next_button.dart';
 import 'package:basement_music/widgets/controls/pause_button.dart';
 import 'package:basement_music/widgets/controls/play_button.dart';
@@ -48,11 +49,21 @@ class BottomPlayer extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            TrackName(track: state.currentTrack, moving: true),
-                            Text(
-                              state.currentTrack.artist,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                            CopyOnLongPress(
+                              text: state.currentTrack.title,
+                              label: 'Track name',
+                              child: TrackName(track: state.currentTrack, moving: true),
+                            ),
+                            CopyOnLongPress(
+                              text: state.currentTrack.artist,
+                              label: 'Artist name',
+                              child: Text(
+                                state.currentTrack.artist,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.bodyMedium?.copyWith(
+                                  color: context.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                             ),
                           ],
                         ),

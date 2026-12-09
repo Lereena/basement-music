@@ -4,6 +4,7 @@ import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/models/track.dart';
 import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/utils/track_link.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/dialogs/add_to_playlist_dialog.dart';
 import 'package:basement_music/widgets/dialogs/remove_from_playlist_dialog.dart';
 import 'package:basement_music/widgets/dialogs/set_album_dialog.dart';
@@ -45,6 +46,23 @@ class MoreButton extends StatelessWidget {
                   TrackLink.copy(outerContext, track, artistFuture);
                 },
               ),
+              _MenuOption(
+                icon: Icons.content_copy,
+                label: 'Copy track name',
+                onPressed: () {
+                  Navigator.pop(context);
+                  copyText(outerContext, track.title, label: 'Track name');
+                },
+              ),
+              if (track.artist.isNotEmpty)
+                _MenuOption(
+                  icon: Icons.content_copy,
+                  label: 'Copy artist name',
+                  onPressed: () {
+                    Navigator.pop(context);
+                    copyText(outerContext, track.artist, label: 'Artist name');
+                  },
+                ),
               _MenuOption(
                 icon: Icons.edit_outlined,
                 label: 'Edit track info',

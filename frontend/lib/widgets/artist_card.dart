@@ -1,5 +1,6 @@
 import 'package:basement_music/models/artist.dart';
 import 'package:basement_music/theme/theme.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/keep_alive.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,10 @@ class ArtistCard extends StatelessWidget {
     return KeepAliveWrapper(
       child: GestureDetector(
         onTap: onTap,
+        onLongPress: () {
+          Feedback.forLongPress(context);
+          copyText(context, artist.name, label: 'Artist name');
+        },
         child: ClipRRect(
           borderRadius: AppRadius.smAll,
           child: Stack(

@@ -2,6 +2,7 @@ import 'package:basement_music/bloc/artist_cubit/artist_cubit.dart';
 import 'package:basement_music/models/artist.dart';
 import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/repositories/artists_repository.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/track_card.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +34,9 @@ class _ArtistTracksPage extends StatelessWidget {
         loadInProgress: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
         loaded: (artist) => Scaffold(body: _TracksView(artist: artist)),
         loadedEmpty: (name) => Scaffold(
-          appBar: AppBar(title: Text(name)),
+          appBar: AppBar(
+            title: CopyOnLongPress(text: name, label: 'Artist name', child: Text(name)),
+          ),
           body: const Center(child: Text('No tracks')),
         ),
         error: () => Scaffold(appBar: AppBar(), body: const Center(child: Text('Error loading artist'))),
@@ -65,7 +68,13 @@ class _TracksView extends StatelessWidget {
                 child: artist.image == null ? const Icon(Icons.person, size: 20) : null,
               ),
               const SizedBox(width: 12),
-              Expanded(child: Text(artist.name, overflow: TextOverflow.ellipsis)),
+              Expanded(
+                child: CopyOnLongPress(
+                  text: artist.name,
+                  label: 'Artist name',
+                  child: Text(artist.name, overflow: TextOverflow.ellipsis),
+                ),
+              ),
             ],
           ),
         ),

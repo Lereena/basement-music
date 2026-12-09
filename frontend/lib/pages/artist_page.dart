@@ -6,6 +6,7 @@ import 'package:basement_music/repositories/albums_repository.dart';
 import 'package:basement_music/repositories/artists_repository.dart';
 import 'package:basement_music/routing/routes.dart';
 import 'package:basement_music/theme/theme.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/dialogs/artist_metadata_dialog.dart';
 import 'package:basement_music/widgets/track_card.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -141,12 +142,16 @@ class _ArtistViewState extends State<_ArtistView> {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                artist.name,
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.3),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              title: CopyOnLongPress(
+                text: artist.name,
+                label: 'Artist name',
+                child: Text(
+                  artist.name,
+                  style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.3),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               background: Stack(
                 fit: StackFit.expand,

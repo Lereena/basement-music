@@ -6,6 +6,7 @@ import 'package:basement_music/repositories/tracks_repository.dart';
 import 'package:basement_music/routing/routes.dart';
 import 'package:basement_music/utils/horizontal_space_reducer.dart';
 import 'package:basement_music/widgets/app_bar.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/track_card.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -142,7 +143,11 @@ class _AlbumBody extends StatelessWidget {
                     runSpacing: 4,
                     children: artists
                         .map(
-                          (a) => ActionChip(label: Text(a.name), onPressed: () => context.go(RouteName.artist(a.id))),
+                          (a) => CopyOnLongPress(
+                            text: a.name,
+                            label: 'Artist name',
+                            child: ActionChip(label: Text(a.name), onPressed: () => context.go(RouteName.artist(a.id))),
+                          ),
                         )
                         .toList(),
                   ),

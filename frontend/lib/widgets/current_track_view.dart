@@ -11,6 +11,7 @@ import 'package:basement_music/widgets/controls/play_button.dart';
 import 'package:basement_music/widgets/controls/previous_button.dart';
 import 'package:basement_music/widgets/controls/repeat_toggle.dart';
 import 'package:basement_music/widgets/controls/shuffle_toggle.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/cover.dart';
 import 'package:basement_music/widgets/lyrics_view.dart';
 import 'package:basement_music/widgets/track_name.dart';
@@ -93,16 +94,24 @@ class _CurrentTrackViewState extends State<CurrentTrackView> {
                 ),
               ),
               SizedBox(height: expanded ? AppSpacing.xl : AppSpacing.lg),
-              DefaultTextStyle.merge(
-                style: context.textTheme.titleLarge,
-                child: TrackName(track: track, moving: true, fontSize: expanded ? 24 : 18),
+              CopyOnLongPress(
+                text: track.title,
+                label: 'Track name',
+                child: DefaultTextStyle.merge(
+                  style: context.textTheme.titleLarge,
+                  child: TrackName(track: track, moving: true, fontSize: expanded ? 24 : 18),
+                ),
               ),
-              Text(
-                track.artist,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodyLarge?.copyWith(
-                  fontSize: expanded ? 18 : 16,
-                  color: context.colorScheme.onSurfaceVariant,
+              CopyOnLongPress(
+                text: track.artist,
+                label: 'Artist name',
+                child: Text(
+                  track.artist,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodyLarge?.copyWith(
+                    fontSize: expanded ? 18 : 16,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
               SizedBox(height: expanded ? AppSpacing.xl : AppSpacing.lg),
