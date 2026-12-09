@@ -30,6 +30,7 @@ frontend/.packages
 frontend/.pub-cache/
 frontend/.pub/
 frontend/.fvm/
+/.fvm/
 frontend/build/
 frontend/ios/build/
 
