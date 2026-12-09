@@ -5,6 +5,7 @@ import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/models/track.dart';
 import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/widgets/buttons/more_button.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/controls/pause_button.dart';
 import 'package:basement_music/widgets/controls/play_button.dart';
 import 'package:basement_music/widgets/cover.dart';
@@ -20,7 +21,17 @@ class TrackCard extends StatelessWidget {
   final Playlist? containingPlaylist;
   final Playlist? openedPlaylist;
 
-  const TrackCard({super.key, required this.track, this.active = true, this.containingPlaylist, this.openedPlaylist});
+  /// Draws attention to the card, e.g. the track a shared link points at.
+  final bool highlighted;
+
+  const TrackCard({
+    super.key,
+    required this.track,
+    this.active = true,
+    this.containingPlaylist,
+    this.openedPlaylist,
+    this.highlighted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +57,12 @@ class TrackCard extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
                     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
                     decoration: BoxDecoration(
-                      color: isCurrent ? context.semanticColors.nowPlayingHighlight : null,
+                      color: isCurrent
+                          ? context.semanticColors.nowPlayingHighlight
+                          : highlighted
+                          ? context.colorScheme.secondaryContainer
+                          : null,
+                      border: highlighted ? Border.all(color: context.colorScheme.secondary) : null,
                       borderRadius: AppRadius.mdAll,
                     ),
                     child: Row(
@@ -94,18 +110,26 @@ class TrackCard extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              DefaultTextStyle.merge(
-                                style: context.textTheme.titleMedium!.copyWith(
-                                  color: isCurrent ? context.colorScheme.primary : null,
+                              CopyOnLongPress(
+                                text: track.title,
+                                label: 'Track name',
+                                child: DefaultTextStyle.merge(
+                                  style: context.textTheme.titleMedium!.copyWith(
+                                    color: isCurrent ? context.colorScheme.primary : null,
+                                  ),
+                                  child: TrackName(track: track, moving: isCurrent, fontSize: 16),
                                 ),
-                                child: TrackName(track: track, moving: isCurrent, fontSize: 16),
                               ),
                               const SizedBox(height: AppSpacing.xxs),
-                              Text(
-                                track.artist,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.textTheme.bodyMedium?.copyWith(
-                                  color: context.colorScheme.onSurfaceVariant,
+                              CopyOnLongPress(
+                                text: track.artist,
+                                label: 'Artist name',
+                                child: Text(
+                                  track.artist,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.textTheme.bodyMedium?.copyWith(
+                                    color: context.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ],

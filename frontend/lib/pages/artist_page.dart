@@ -6,6 +6,7 @@ import 'package:basement_music/repositories/albums_repository.dart';
 import 'package:basement_music/repositories/artists_repository.dart';
 import 'package:basement_music/routing/routes.dart';
 import 'package:basement_music/theme/theme.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/dialogs/artist_metadata_dialog.dart';
 import 'package:basement_music/widgets/track_card.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -16,22 +17,26 @@ import 'package:go_router/go_router.dart';
 class ArtistPage extends StatelessWidget {
   final String artistId;
 
-  const ArtistPage({super.key, required this.artistId});
+  /// Track to highlight and scroll to (from a shared link). It is not played.
+  final String? selectedTrackId;
+
+  const ArtistPage({super.key, required this.artistId, this.selectedTrackId});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
           ArtistCubit(artistsRepository: context.read<ArtistsRepository>(), artistId: artistId)..loadArtist(),
-      child: _ArtistPage(artistId: artistId),
+      child: _ArtistPage(artistId: artistId, selectedTrackId: selectedTrackId),
     );
   }
 }
 
 class _ArtistPage extends StatelessWidget {
   final String artistId;
+  final String? selectedTrackId;
 
-  const _ArtistPage({required this.artistId});
+  const _ArtistPage({required this.artistId, this.selectedTrackId});
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +44,9 @@ class _ArtistPage extends StatelessWidget {
       builder: (context, state) => state.when(
         initial: () => const Scaffold(body: SizedBox.shrink()),
         loadInProgress: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-        loaded: (artist) => Scaffold(body: _ArtistView(artist: artist)),
+        loaded: (artist) => Scaffold(
+          body: _ArtistView(artist: artist, selectedTrackId: selectedTrackId),
+        ),
         loadedEmpty: (name) => Scaffold(
           appBar: AppBar(title: Text(name)),
           body: const Center(child: Text('No tracks')),
@@ -53,12 +60,36 @@ class _ArtistPage extends StatelessWidget {
   }
 }
 
-class _ArtistView extends StatelessWidget {
+class _ArtistView extends StatefulWidget {
+  final Artist artist;
+  final String? selectedTrackId;
+
+  const _ArtistView({required this.artist, this.selectedTrackId});
+
+  @override
+  State<_ArtistView> createState() => _ArtistViewState();
+}
+
+class _ArtistViewState extends State<_ArtistView> {
   static const _maxTracks = 10;
 
-  final Artist artist;
+  final _selectedTrackKey = GlobalKey();
 
-  const _ArtistView({required this.artist});
+  Artist get artist => widget.artist;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.selectedTrackId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealSelectedTrack());
+    }
+  }
+
+  void _revealSelectedTrack() {
+    final trackContext = _selectedTrackKey.currentContext;
+    if (!mounted || trackContext == null) return;
+    Scrollable.ensureVisible(trackContext, alignment: 0.5, duration: AppDurations.slow, curve: Curves.easeOutCubic);
+  }
 
   Future<void> _createAlbum(BuildContext context) async {
     final cubit = context.read<ArtistCubit>();
@@ -74,7 +105,9 @@ class _ArtistView extends StatelessWidget {
     final theme = Theme.of(context);
     final tracks = artist.tracks ?? [];
     final albums = artist.albums ?? [];
-    final visibleTracks = tracks.take(_maxTracks).toList();
+    // Always show the linked track, even when it's past the usual preview cut-off.
+    final selectedIndex = tracks.indexWhere((t) => t.id == widget.selectedTrackId);
+    final visibleTracks = tracks.take(selectedIndex < _maxTracks ? _maxTracks : selectedIndex + 1).toList();
 
     return SafeArea(
       bottom: false,
@@ -109,12 +142,16 @@ class _ArtistView extends StatelessWidget {
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                artist.name,
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.3),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              title: CopyOnLongPress(
+                text: artist.name,
+                label: 'Artist name',
+                child: Text(
+                  artist.name,
+                  style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.3),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               background: Stack(
                 fit: StackFit.expand,
@@ -158,14 +195,20 @@ class _ArtistView extends StatelessWidget {
             ),
           ),
           if (tracks.isNotEmpty) const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
-          SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => TrackCard(
-                track: visibleTracks[index],
-                containingPlaylist: Playlist.anonymous(visibleTracks),
-                openedPlaylist: Playlist.anonymous(visibleTracks),
-              ),
-              childCount: visibleTracks.length,
+          // Eager (non-lazy) list so the linked track is laid out and can be
+          // scrolled to; the list is short by design (preview of top tracks).
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                for (var index = 0; index < visibleTracks.length; index++)
+                  TrackCard(
+                    key: index == selectedIndex ? _selectedTrackKey : null,
+                    track: visibleTracks[index],
+                    containingPlaylist: Playlist.anonymous(visibleTracks),
+                    openedPlaylist: Playlist.anonymous(visibleTracks),
+                    highlighted: index == selectedIndex,
+                  ),
+              ],
             ),
           ),
           if (tracks.length > _maxTracks)

@@ -1,3 +1,4 @@
+import 'package:basement_music/app_config.dart';
 import 'package:basement_music/audio_player_handler.dart';
 import 'package:basement_music/bloc/auth_cubit/auth_cubit.dart';
 import 'package:basement_music/bloc/cacher_cubit/cacher_cubit.dart';
@@ -43,6 +44,7 @@ class ProviderWrapper extends StatelessWidget {
     required this.lyricsRepository,
     required this.wrappedRepository,
     required this.authCubit,
+    required this.appConfig,
   });
 
   final Widget child;
@@ -62,11 +64,13 @@ class ProviderWrapper extends StatelessWidget {
   final LyricsRepository lyricsRepository;
   final WrappedRepository wrappedRepository;
   final AuthCubit authCubit;
+  final AppConfig appConfig;
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider.value(value: appConfig),
         RepositoryProvider.value(value: audioHandler),
         RepositoryProvider.value(value: cacheRepository),
         RepositoryProvider.value(value: tracksRepository),

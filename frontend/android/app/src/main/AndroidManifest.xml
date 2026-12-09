@@ -38,6 +38,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- App Links: shared https links (e.g. a track on its artist page)
+                 open in the app. Verified via web/.well-known/assetlinks.json. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="basement.madetara.dev" android:pathPrefix="/library" />
+            </intent-filter>
         </activity>
         
         <service android:name="com.ryanheise.audioservice.AudioService"

@@ -7,6 +7,7 @@ import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/utils/horizontal_space_reducer.dart';
 import 'package:basement_music/utils/pick_and_crop_image.dart';
 import 'package:basement_music/widgets/app_bar.dart';
+import 'package:basement_music/widgets/copy_on_long_press.dart';
 import 'package:basement_music/widgets/dialogs/album_cover_dialog.dart';
 import 'package:basement_music/widgets/dialogs/base_dialog.dart';
 import 'package:basement_music/widgets/image_picker_box.dart';
@@ -214,8 +215,16 @@ class _EditForm extends StatelessWidget {
                   index: selectedTracks.indexOf(track),
                   child: const Icon(Icons.drag_handle),
                 ),
-                title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: CopyOnLongPress(
+                  text: track.title,
+                  label: 'Track name',
+                  child: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                subtitle: CopyOnLongPress(
+                  text: track.artist,
+                  label: 'Artist name',
+                  child: Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
                 trailing: IconButton(
                   icon: const Icon(Icons.remove_circle_outline),
                   onPressed: () => cubit.toggleTrack(track.id),
@@ -380,8 +389,16 @@ class _AddTracksDialogState extends State<_AddTracksDialog> {
                           final track = tracks[index];
                           return ListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                            title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            title: CopyOnLongPress(
+                              text: track.title,
+                              label: 'Track name',
+                              child: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                            subtitle: CopyOnLongPress(
+                              text: track.artist,
+                              label: 'Artist name',
+                              child: Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
                             trailing: const Icon(Icons.add_circle_outline),
                             onTap: () => widget.cubit.toggleTrack(track.id),
                           );
