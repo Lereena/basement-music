@@ -8,7 +8,10 @@ class PlaylistCard extends StatelessWidget {
   final Playlist playlist;
   final void Function() onTap;
 
-  const PlaylistCard({super.key, required this.playlist, required this.onTap});
+  /// Shows a read-only heart; favouriting is toggled on the playlist page.
+  final bool isFavourite;
+
+  const PlaylistCard({super.key, required this.playlist, required this.onTap, this.isFavourite = false});
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +59,16 @@ class PlaylistCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (isFavourite)
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.md),
+                  child: Icon(
+                    Icons.favorite,
+                    size: 18,
+                    color: context.semanticColors.favourite,
+                    semanticLabel: 'Favourite',
+                  ),
+                ),
             ],
           ),
         ),

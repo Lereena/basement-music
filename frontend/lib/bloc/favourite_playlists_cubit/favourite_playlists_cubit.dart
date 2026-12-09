@@ -25,7 +25,8 @@ class FavouritePlaylistsCubit extends Cubit<FavouritePlaylistsState> {
   }
 
   Future<void> load() async {
-    emit(const FavouritePlaylistsState.loading());
+    // Keep showing loaded playlists while refreshing so sections don't flicker.
+    state.maybeWhen(loaded: (_) {}, orElse: () => emit(const FavouritePlaylistsState.loading()));
     await _refresh();
   }
 

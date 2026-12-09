@@ -1,18 +1,19 @@
 import 'package:basement_music/bloc/artists_cubit/artists_cubit.dart';
 import 'package:basement_music/bloc/connectivity_status_cubit/connectivity_status_cubit.dart';
+import 'package:basement_music/bloc/favourite_playlists_cubit/favourite_playlists_cubit.dart';
+import 'package:basement_music/models/playlist.dart';
 import 'package:basement_music/bloc/playlists_cubit/playlists_cubit.dart';
 import 'package:basement_music/bloc/settings_cubit/settings_cubit.dart';
 import 'package:basement_music/bloc/tracks_cubit/tracks_cubit.dart';
 import 'package:basement_music/repositories/artists_repository.dart';
 import 'package:basement_music/repositories/repositories.dart';
-import 'package:basement_music/routing/breakpoints.dart';
 import 'package:basement_music/routing/routes.dart';
 import 'package:basement_music/theme/theme.dart';
 import 'package:basement_music/utils/horizontal_space_reducer.dart';
 import 'package:basement_music/widgets/artist_card.dart';
 import 'package:basement_music/widgets/create_playlist.dart';
 import 'package:basement_music/widgets/favourites_view.dart';
-import 'package:basement_music/widgets/playlist_card.dart';
+import 'package:basement_music/widgets/playlist_grid.dart';
 import 'package:basement_music/widgets/scrollable_placeholder.dart';
 import 'package:basement_music/widgets/track_card.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,7 @@ enum LibraryPageTab {
       final playlistsCubit = context.read<PlaylistsCubit>();
       final newState = playlistsCubit.stream.first;
       playlistsCubit.loadPlaylists();
+      context.read<FavouritePlaylistsCubit>().load();
       await newState;
     },
     LibraryPageTab.artists => (context) async {

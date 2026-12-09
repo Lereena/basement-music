@@ -13,6 +13,8 @@ import 'package:basement_music/pages/home_page_wrapper.dart';
 import 'package:basement_music/pages/library/library_page.dart';
 import 'package:basement_music/pages/login_page.dart';
 import 'package:basement_music/pages/lyrics_timing_page.dart';
+import 'package:basement_music/pages/all_playlists_page.dart';
+import 'package:basement_music/pages/favourite_playlists_page.dart';
 import 'package:basement_music/pages/playlist_page.dart';
 import 'package:basement_music/pages/register_code_page.dart';
 import 'package:basement_music/pages/search_page.dart';
@@ -112,6 +114,14 @@ class AppRouter {
                   path: RouteName.library,
                   pageBuilder: (_, _) => const MaterialPage(child: LibraryPage(initialTab: LibraryPageTab.favourites)),
                   routes: [
+                    GoRoute(
+                      path: "playlists/all",
+                      pageBuilder: (_, _) => const MaterialPage(child: AllPlaylistsPage()),
+                    ),
+                    GoRoute(
+                      path: "playlists/favourites",
+                      pageBuilder: (_, _) => const MaterialPage(child: FavouritePlaylistsPage()),
+                    ),
                     GoRoute(
                       path: "playlist/:id",
                       pageBuilder: (_, state) => MaterialPage(
